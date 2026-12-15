@@ -1,0 +1,94 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © tvstudy202211
+
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © franmor01981 (Extended with zero-line triangle signals & info dashboard)
+
+//@version=6
+indicator("Mansfield RS + Signals + Dashboard", overlay=false)
+
+// === 輸入設定 ===
+sym        = input.symbol(title="Benchmark Symbol", defval="SP:SPX")
+res        = input.timeframe(title="Resolution", defval="W", options=["D", "W", "M"])
+smaLen     = input.int(title="SMA Length", defval=52, minval=1)
+mult100    = input.bool(title="Multiply by 100 (Standard Mansfield)", defval=true)
+useGapsOff = input.bool(title="Fill Gaps (barmerge.gaps_off)", defval=true)
+showDash   = input.bool(title="Show Dashboard", defval=true)
+
+// === 取得基準指數資料 ===
+benchClose = request.security(
+     sym,
+     res,
+     close,
+     gaps = useGapsOff ? barmerge.gaps_off : barmerge.gaps_on,
+     lookahead = barmerge.lookahead_off
+ )
+
+// === 計算 RP 與 Mansfield RS (MRP) ===
+rp     = (close / benchClose) * 100.0
+rpSma  = ta.sma(rp, smaLen)
+scale  = mult100 ? 100.0 : 10.0
+mrp    = ((rp / rpSma) - 1.0) * scale
+
+// === 紅綠狀態與零軸交叉訊號 ===
+isGreen   = mrp >= 0.0
+plotColor = isGreen ? color.new(color.green, 25) : color.new(color.red, 25)
+slateBg   = color.rgb(71, 85, 105, 30)
+
+// 紅轉綠：MRP 從 < 0 上穿 >= 0
+redToGreen = ta.crossover(mrp, 0.0)
+// 綠轉紅：MRP 從 > 0 下穿 <= 0
+greenToRed = ta.crossunder(mrp, 0.0)
+
+// 零軸參考線與 MRP 面積圖
+hline(0.0, title="Zero Line", color=color.gray, linestyle=hline.style_dashed)
+plot(mrp, title="Mansfield RS", style=plot.style_area, color=plotColor)
+
+// 綠色正三角：顯示紅轉綠位置
+plotshape(
+     series = redToGreen ? mrp : na,
+     title = "Red to Green (Up Triangle)",
+     style = shape.triangleup,
+     location = location.absolute,
+     color = color.lime,
+     size = size.small
+ )
+
+// 紅色倒三角：顯示綠轉紅位置
+plotshape(
+     series = greenToRed ? mrp : na,
+     title = "Green to Red (Down Triangle)",
+     style = shape.triangledown,
+     location = location.absolute,
+     color = color.red,
+     size = size.small
+ )
+
+// === Dashboard (Table) ===
+var table dash = table.new(position.top_right, 2, 6, border_width=1)
+
+if barstate.islast and showDash
+    stateText  = isGreen ? "GREEN (Outperform)" : "RED (Underperform)"
+    stateColor = isGreen ? color.new(color.green, 20) : color.new(color.red, 20)
+
+    lastSignal = redToGreen ? "Red -> Green" : greenToRed ? "Green -> Red" : (isGreen ? "Above 0" : "Below 0")
+    barsSinceCross = ta.barssince(redToGreen or greenToRed)
+    sinceText = na(barsSinceCross) ? "N/A" : str.tostring(barsSinceCross) + " bars"
+
+    table.cell(dash, 0, 0, "Metric", text_color=color.white, bgcolor=color.new(color.black, 10))
+    table.cell(dash, 1, 0, "Value",  text_color=color.white, bgcolor=color.new(color.black, 10))
+
+    table.cell(dash, 0, 1, "Benchmark", text_color=color.white, bgcolor=slateBg)
+    table.cell(dash, 1, 1, sym + " (" + res + ")", text_color=color.white, bgcolor=slateBg)
+
+    table.cell(dash, 0, 2, "Mansfield RS", text_color=color.white, bgcolor=slateBg)
+    table.cell(dash, 1, 2, str.tostring(mrp, "#.##"), text_color=color.white, bgcolor=stateColor)
+
+    table.cell(dash, 0, 3, "SMA(" + str.tostring(smaLen) + ")", text_color=color.white, bgcolor=slateBg)
+    table.cell(dash, 1, 3, str.tostring(rpSma, "#.##"), text_color=color.white, bgcolor=slateBg)
+
+    table.cell(dash, 0, 4, "Trend State", text_color=color.white, bgcolor=slateBg)
+    table.cell(dash, 1, 4, stateText, text_color=color.white, bgcolor=stateColor)
+
+    table.cell(dash, 0, 5, "Last Cross", text_color=color.white, bgcolor=slateBg)
+    table.cell(dash, 1, 5, lastSignal + " (" + sinceText + ")", text_color=color.white, bgcolor=slateBg)
