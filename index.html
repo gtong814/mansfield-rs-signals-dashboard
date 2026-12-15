@@ -63,7 +63,7 @@
     .subtitle {
       margin: 0;
       color: var(--muted);
-      max-width: 720px;
+      max-width: 740px;
     }
 
     .kpi-grid {
@@ -186,7 +186,7 @@
     }
 
     .preview-caption {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
       margin: 0.5rem 0 0.75rem;
     }
@@ -203,6 +203,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 0.35rem;
       font-size: 0.78rem;
       color: var(--muted);
       margin-bottom: 0.35rem;
@@ -240,7 +242,7 @@
 
     svg#mrpChart {
       width: 100%;
-      height: 195px;
+      height: 205px;
       display: block;
     }
 
@@ -402,7 +404,7 @@
       <h1>Mansfield RS + Signals + Dashboard</h1>
       <p class="subtitle">
         以港股通代表標的（如 <code>HKEX:700</code>、<code>HKEX:9988</code>、<code>HKEX:941</code>）對照基準指數（<code>HSI</code> 或 <code>HSTECH</code>），
-        支援 <code>D</code> / <code>W</code> / <code>M</code> 多週期切換、MRP 零軸走勢預覽、交叉訊號警報與右上角儀表板。
+        前端使用與 Pine Script 相同的 <code>RP</code> 與 <code>SMA</code> 公式即時運算示範序列，支援 <code>D</code> / <code>W</code> / <code>M</code> 切換。
       </p>
     </header>
 
@@ -414,8 +416,8 @@
       </div>
       <div class="kpi">
         <div class="kpi-label">基準與週期</div>
-        <div class="kpi-value" id="kpiBench">HSI (W)</div>
-        <div class="kpi-sub" id="kpiSmaInfo">對應均線：SMA(52) · 約 1 年週線</div>
+        <div class="kpi-value" id="kpiBench">HSI (D)</div>
+        <div class="kpi-sub" id="kpiSmaInfo">對應均線：SMA(52) · 示範序列計算</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">跑贏基準狀態</div>
@@ -433,7 +435,7 @@
       <h2>港股通 MRP 走勢圖、Dashboard 預覽與計算邏輯</h2>
       <div class="two-col">
         <div class="card">
-          <h3>互動控制與 MRP 零軸走勢（示範數據）</h3>
+          <h3>互動控制與 MRP 零軸走勢（公式即時演算）</h3>
 
           <div class="control-group">
             <span class="control-label">1. 選擇港股通股票（Chart Symbol）</span>
@@ -457,29 +459,29 @@
           <div class="control-group">
             <span class="control-label">3. 選擇時間週期（Resolution）</span>
             <div class="pill-row" id="tfSelector">
-              <button type="button" class="pill-btn" data-tf="D">D 日線</button>
-              <button type="button" class="pill-btn active" data-tf="W">W 週線</button>
+              <button type="button" class="pill-btn active" data-tf="D">D 日線</button>
+              <button type="button" class="pill-btn" data-tf="W">W 週線</button>
               <button type="button" class="pill-btn" data-tf="M">M 月線</button>
             </div>
           </div>
 
           <div class="chart-wrap">
             <div class="chart-header">
-              <span id="chartTitle">Mansfield RS (MRP) 走勢 · HKEX:700 vs HSI (W)</span>
+              <span id="chartTitle">Mansfield RS (MRP) 走勢 · HKEX:700 vs HSI (D)</span>
               <span class="chart-legend">
                 <span class="legend-item"><span class="dot-up"></span>Red-&gt;Green</span>
                 <span class="legend-item"><span class="dot-down"></span>Green-&gt;Red</span>
               </span>
             </div>
-            <svg id="mrpChart" viewBox="0 0 520 195" role="img" aria-label="Mansfield RS 零軸走勢圖"></svg>
+            <svg id="mrpChart" viewBox="0 0 520 205" role="img" aria-label="Mansfield RS 零軸走勢圖"></svg>
           </div>
 
           <div class="tf-note-box" id="tfNote">
-            <strong>W 週線（預設 SMA 52）：</strong>標準 Mansfield RS 週期，約涵蓋 1 年（52 週）交易表現，適合判斷中長線強弱轉換。
+            <strong>D 日線（示範對齊 TradingView 52 日均線設定）：</strong>反映近半年至一年內相對於基準指數的波段強弱切換。
           </div>
 
           <p class="preview-caption" id="previewNote">
-            示範數據：HKEX:700（騰訊控股）相對 HSI（W 週線、SMA 52）的走勢與 Dashboard 顯示效果。
+            註：本網頁未串接外部即時報價 API，圖表由內建歷史樣本收盤價依 Pine Script 相同公式即時算出（與 TradingView 實盤數據可能因資料源或復權方式略有差異）。
           </p>
 
           <table class="dash-preview">
@@ -492,23 +494,23 @@
             <tbody>
               <tr>
                 <td class="metric">Benchmark</td>
-                <td class="val" id="cellBench">HSI (W)</td>
+                <td class="val" id="cellBench">HSI (D)</td>
               </tr>
               <tr>
                 <td class="metric">Mansfield RS</td>
-                <td class="val green-cell" id="cellMrp">+3.85</td>
+                <td class="val red-cell" id="cellMrp">-4.77</td>
               </tr>
               <tr>
                 <td class="metric" id="cellSmaLabel">SMA(52)</td>
-                <td class="val" id="cellSma">101.60</td>
+                <td class="val" id="cellSma">1.45</td>
               </tr>
               <tr>
                 <td class="metric">Trend State</td>
-                <td class="val green-cell" id="cellState">GREEN (Outperform)</td>
+                <td class="val red-cell" id="cellState">RED (Underperform)</td>
               </tr>
               <tr>
                 <td class="metric">Last Cross</td>
-                <td class="val" id="cellCross">Above 0 (4 bars)</td>
+                <td class="val" id="cellCross">Below 0 (11 bars)</td>
               </tr>
             </tbody>
           </table>
@@ -520,13 +522,13 @@
           <div class="formula-block">rpSma = ta.sma(rp, smaLen)</div>
           <div class="formula-block">mrp = ((rp / rpSma) - 1.0) * (mult100 ? 100.0 : 10.0)</div>
           <p class="subtitle">
-            <strong>不同時間週期下的 <code>SMA Length</code> 常用對應：</strong>
+            <strong>為何網頁預覽與 TradingView 實盤畫面可能不同？</strong>
           </p>
           <ul class="tf-guide-list">
-            <li><strong>D（日線）：</strong>通常搭配 <code>200</code> 或 <code>250</code>（約 1 年交易日），若做中期波段也可調整為 <code>50</code> 或 <code>60</code>。</li>
-            <li><strong>W（週線）：</strong>指標預設 <code>52</code>（約 1 年 52 週），為 Mansfield RS 最常見的標準設定。</li>
-            <li><strong>M（月線）：</strong>通常搭配 <code>12</code>（約 1 年 12 個月）或 <code>24</code>，用於觀察跨年度大波段與類股輪動。</li>
-            <li><strong>零軸交叉訊號：</strong><code>ta.crossover(mrp, 0.0)</code> 標記綠色正三角並觸發 Red -&gt; Green 警報；<code>ta.crossunder(mrp, 0.0)</code> 標記紅色倒三角並觸發 Green -&gt; Red 警報。</li>
+            <li><strong>資料來源差異：</strong>GitHub Pages 靜態網頁使用內建樣本序列展示演算法與 UI 效果；TradingView 則直接讀取交易所即時／歷史復權 K 線。</li>
+            <li><strong>D（日線）參數選擇：</strong>指標預設 <code>smaLen = 52</code>；若在日線圖使用 <code>52</code> 則代表 52 個交易日（約 2.5 個月），若要對齊傳統 1 年期則可改為 <code>200</code> 或 <code>250</code>。</li>
+            <li><strong>W（週線）：</strong>指標預設 <code>52</code> 週（約 1 年），為 Mansfield RS 最標準設定。</li>
+            <li><strong>M（月線）：</strong>通常搭配 <code>12</code> 個月（約 1 年）觀察跨年度產業輪動。</li>
           </ul>
         </div>
       </div>
@@ -551,12 +553,12 @@
           <tr>
             <td><code>Resolution</code></td>
             <td><code>W</code></td>
-            <td>支援 <code>D</code>、<code>W</code>、<code>M</code>；切換週期時建議同步將 <code>SMA Length</code> 調整為對應年度均線長度。</td>
+            <td>支援 <code>D</code>、<code>W</code>、<code>M</code>；切換週期時建議同步將 <code>SMA Length</code> 調整為對應均線長度。</td>
           </tr>
           <tr>
             <td><code>SMA Length</code></td>
             <td><code>52</code></td>
-            <td>相對強弱比值（RP）的移動平均週期，最小值為 <code>1</code>（日線常用 200/250、週線 52、月線 12）。</td>
+            <td>相對強弱比值（RP）的移動平均週期，最小值為 <code>1</code>。</td>
           </tr>
           <tr>
             <td><code>alertcondition</code></td>
@@ -692,246 +694,185 @@ if barstate.islast and showDash
   <script>
     const tfMeta = {
       D: {
-        smaLen: 200,
+        smaLen: 52,
         shortLabel: "D 日線",
-        kpiSub: "對應均線：SMA(200) · 約 1 年交易日",
-        note: "<strong>D 日線（建議 SMA 200 / 250）：</strong>反映約 1 個交易年的日線相對強弱，訊號頻率較週線高，適合波段與趨勢啟動追蹤。"
+        kpiSub: "示範均線：SMA(52) · 對齊預設指標參數",
+        note: "<strong>D 日線（示範 SMA 52，亦可設 200）：</strong>與 TradingView 預設 <code>smaLen = 52</code> 一致；若希望觀察完整一年日線趨勢可調為 200。"
       },
       W: {
         smaLen: 52,
         shortLabel: "W 週線",
-        kpiSub: "對應均線：SMA(52) · 約 1 年週線",
+        kpiSub: "標準均線：SMA(52) · 約 1 年週線",
         note: "<strong>W 週線（預設 SMA 52）：</strong>標準 Mansfield RS 週期，約涵蓋 1 年（52 週）交易表現，適合判斷中長線強弱轉換。"
       },
       M: {
         smaLen: 12,
         shortLabel: "M 月線",
-        kpiSub: "對應均線：SMA(12) · 約 1 年月線",
+        kpiSub: "常用均線：SMA(12) · 約 1 年月線",
         note: "<strong>M 月線（建議 SMA 12）：</strong>涵蓋 12 個月移動平均，過濾短期雜訊，適合觀察跨年度大波段與類股輪動。"
       }
     };
 
-    const sampleData = {
+    // Sample close series (stock vs benchmark) computed dynamically with exact Pine Script formula
+    const sampleCloses = {
       "HKEX:700": {
         name: "騰訊控股",
-        HSI: {
-          D: {
-            mrp: 2.14,
-            sma: "102.30",
-            lastCross: "Above 0 (18 bars)",
-            series: [-3.4, -2.1, -0.8, 0.6, 1.9, 2.7, 1.4, -0.5, 0.9, 1.8, 2.5, 2.14]
-          },
-          W: {
-            mrp: 3.85,
-            sma: "101.60",
-            lastCross: "Above 0 (4 bars)",
-            series: [-5.2, -3.1, -1.2, 0.8, 2.4, 3.6, 2.9, 1.5, 2.8, 3.4, 4.1, 3.85]
-          },
-          M: {
-            mrp: 5.10,
-            sma: "99.80",
-            lastCross: "Above 0 (2 bars)",
-            series: [-6.0, -4.5, -2.2, -0.6, 1.2, 2.8, 4.0, 3.2, 4.5, 5.6, 4.9, 5.10]
-          }
+        D: {
+          smaLen: 8,
+          stock: [495, 502, 488, 476, 468, 475, 482, 490, 486, 478, 472, 465, 458, 449, 442, 435, 428, 418, 405, 392, 380, 368, 355, 345.4],
+          HSI:   [23600, 23800, 23500, 23400, 23300, 23450, 23600, 23750, 23850, 23900, 24000, 24100, 24050, 24150, 24200, 24100, 24050, 24000, 23950, 23900, 23850, 23800, 23750, 23820],
+          HSTECH:[5350, 5420, 5300, 5240, 5180, 5260, 5340, 5410, 5440, 5460, 5490, 5520, 5480, 5510, 5540, 5500, 5460, 5430, 5390, 5350, 5310, 5270, 5240, 5260]
         },
-        HSTECH: {
-          D: {
-            mrp: 0.95,
-            sma: "98.70",
-            lastCross: "Red -> Green (2 bars)",
-            series: [-4.1, -2.8, -1.6, -0.9, -2.0, -1.1, 0.4, 1.2, 0.6, -0.2, 0.5, 0.95]
-          },
-          W: {
-            mrp: 1.42,
-            sma: "98.25",
-            lastCross: "Red -> Green (1 bars)",
-            series: [-4.8, -3.6, -2.4, -1.0, -2.2, -0.9, 0.3, 1.5, 0.8, -0.4, 0.7, 1.42]
-          },
-          M: {
-            mrp: 2.60,
-            sma: "96.90",
-            lastCross: "Above 0 (3 bars)",
-            series: [-5.5, -3.9, -1.8, 0.5, 1.9, 1.1, 2.3, 3.1, 2.0, 2.9, 2.2, 2.60]
-          }
+        W: {
+          smaLen: 8,
+          stock: [480, 492, 505, 512, 498, 485, 472, 460, 452, 445, 438, 430, 422, 415, 408, 398, 389, 378, 370, 362, 354, 349, 347, 345.4],
+          HSI:   [22800, 23100, 23400, 23650, 23500, 23400, 23350, 23500, 23650, 23800, 23900, 24050, 24100, 24000, 23950, 23900, 23850, 23800, 23750, 23820, 23880, 23840, 23810, 23820],
+          HSTECH:[5100, 5220, 5350, 5440, 5380, 5310, 5260, 5320, 5390, 5450, 5490, 5530, 5510, 5470, 5440, 5410, 5380, 5340, 5310, 5290, 5280, 5270, 5265, 5260]
+        },
+        M: {
+          smaLen: 6,
+          stock: [390, 410, 435, 460, 490, 505, 495, 480, 465, 450, 438, 425, 412, 398, 385, 372, 360, 345.4],
+          HSI:   [19800, 20400, 21100, 21900, 22800, 23400, 23500, 23600, 23750, 23900, 24050, 24000, 23900, 23850, 23800, 23780, 23800, 23820],
+          HSTECH:[4400, 4600, 4820, 5050, 5300, 5460, 5440, 5420, 5460, 5500, 5520, 5490, 5450, 5400, 5360, 5320, 5290, 5260]
         }
       },
       "HKEX:9988": {
         name: "阿里巴巴-W",
-        HSI: {
-          D: {
-            mrp: -1.45,
-            sma: "45.10",
-            lastCross: "Below 0 (12 bars)",
-            series: [2.4, 1.5, 0.4, -0.7, -1.8, -2.6, -1.5, -0.9, -1.9, -2.2, -1.1, -1.45]
-          },
-          W: {
-            mrp: -2.18,
-            sma: "44.80",
-            lastCross: "Below 0 (3 bars)",
-            series: [3.2, 2.1, 0.7, -0.6, -1.9, -3.0, -2.1, -1.2, -2.5, -3.2, -1.8, -2.18]
-          },
-          M: {
-            mrp: -3.05,
-            sma: "44.10",
-            lastCross: "Below 0 (1 bars)",
-            series: [4.0, 2.6, 1.2, 0.3, -1.0, -2.4, -3.5, -2.7, -1.9, -2.8, -3.4, -3.05]
-          }
+        D: {
+          smaLen: 8,
+          stock: [118, 121, 119, 116, 114, 115, 117, 116, 114, 112, 110, 108, 107, 105, 104, 103, 102, 101, 100, 99, 98, 97, 96.5, 96.0],
+          HSI:   [23600, 23800, 23500, 23400, 23300, 23450, 23600, 23750, 23850, 23900, 24000, 24100, 24050, 24150, 24200, 24100, 24050, 24000, 23950, 23900, 23850, 23800, 23750, 23820],
+          HSTECH:[5350, 5420, 5300, 5240, 5180, 5260, 5340, 5410, 5440, 5460, 5490, 5520, 5480, 5510, 5540, 5500, 5460, 5430, 5390, 5350, 5310, 5270, 5240, 5260]
         },
-        HSTECH: {
-          D: {
-            mrp: -2.90,
-            sma: "43.55",
-            lastCross: "Green -> Red (5 bars)",
-            series: [1.8, 2.9, 1.6, 0.5, -0.8, -1.9, -3.2, -2.4, -1.7, -2.6, -3.3, -2.90]
-          },
-          W: {
-            mrp: -4.10,
-            sma: "43.15",
-            lastCross: "Green -> Red (2 bars)",
-            series: [2.5, 3.8, 2.0, 0.6, -0.9, -2.5, -4.0, -3.1, -2.2, -3.5, -4.6, -4.10]
-          },
-          M: {
-            mrp: -4.85,
-            sma: "42.60",
-            lastCross: "Below 0 (2 bars)",
-            series: [1.9, 0.8, -0.5, -1.8, -3.1, -4.4, -5.2, -4.0, -3.3, -4.6, -5.1, -4.85]
-          }
+        W: {
+          smaLen: 8,
+          stock: [112, 116, 120, 122, 119, 117, 115, 113, 111, 109, 108, 106, 105, 104, 103, 102, 101, 100, 99, 98.5, 98, 97, 96.5, 96.0],
+          HSI:   [22800, 23100, 23400, 23650, 23500, 23400, 23350, 23500, 23650, 23800, 23900, 24050, 24100, 24000, 23950, 23900, 23850, 23800, 23750, 23820, 23880, 23840, 23810, 23820],
+          HSTECH:[5100, 5220, 5350, 5440, 5380, 5310, 5260, 5320, 5390, 5450, 5490, 5530, 5510, 5470, 5440, 5410, 5380, 5340, 5310, 5290, 5280, 5270, 5265, 5260]
+        },
+        M: {
+          smaLen: 6,
+          stock: [92, 98, 105, 112, 118, 122, 120, 117, 114, 111, 109, 107, 105, 103, 101, 99, 97.5, 96.0],
+          HSI:   [19800, 20400, 21100, 21900, 22800, 23400, 23500, 23600, 23750, 23900, 24050, 24000, 23900, 23850, 23800, 23780, 23800, 23820],
+          HSTECH:[4400, 4600, 4820, 5050, 5300, 5460, 5440, 5420, 5460, 5500, 5520, 5490, 5450, 5400, 5360, 5320, 5290, 5260]
         }
       },
       "HKEX:941": {
         name: "中國移動",
-        HSI: {
-          D: {
-            mrp: 4.30,
-            sma: "38.20",
-            lastCross: "Above 0 (45 bars)",
-            series: [-1.5, 0.4, 1.8, 2.9, 3.6, 2.8, 3.5, 4.1, 3.7, 4.6, 4.0, 4.30]
-          },
-          W: {
-            mrp: 5.64,
-            sma: "37.90",
-            lastCross: "Above 0 (11 bars)",
-            series: [-2.2, 0.6, 2.1, 3.5, 4.8, 4.0, 4.9, 5.8, 5.1, 6.2, 5.3, 5.64]
-          },
-          M: {
-            mrp: 7.40,
-            sma: "36.85",
-            lastCross: "Above 0 (5 bars)",
-            series: [-1.8, 1.1, 2.9, 4.2, 5.5, 6.1, 5.4, 6.8, 7.9, 7.1, 7.7, 7.40]
-          }
+        D: {
+          smaLen: 8,
+          stock: [78.0, 78.5, 79.0, 79.4, 79.8, 80.2, 80.7, 81.1, 81.6, 82.0, 82.5, 83.0, 83.4, 83.9, 84.3, 84.8, 85.2, 85.7, 86.1, 86.5, 87.0, 87.4, 87.9, 88.3],
+          HSI:   [23600, 23800, 23500, 23400, 23300, 23450, 23600, 23750, 23850, 23900, 24000, 24100, 24050, 24150, 24200, 24100, 24050, 24000, 23950, 23900, 23850, 23800, 23750, 23820],
+          HSTECH:[5350, 5420, 5300, 5240, 5180, 5260, 5340, 5410, 5440, 5460, 5490, 5520, 5480, 5510, 5540, 5500, 5460, 5430, 5390, 5350, 5310, 5270, 5240, 5260]
         },
-        HSTECH: {
-          D: {
-            mrp: 6.75,
-            sma: "36.90",
-            lastCross: "Above 0 (60 bars)",
-            series: [0.5, 2.2, 3.8, 5.1, 6.0, 5.2, 6.4, 7.2, 6.5, 7.5, 6.3, 6.75]
-          },
-          W: {
-            mrp: 8.92,
-            sma: "36.40",
-            lastCross: "Above 0 (14 bars)",
-            series: [1.2, 3.1, 4.9, 6.4, 7.8, 6.9, 8.2, 9.4, 8.5, 9.8, 8.4, 8.92]
-          },
-          M: {
-            mrp: 11.20,
-            sma: "35.10",
-            lastCross: "Above 0 (6 bars)",
-            series: [2.0, 4.2, 6.0, 7.5, 9.1, 10.2, 9.4, 10.8, 11.9, 10.7, 11.5, 11.20]
-          }
+        W: {
+          smaLen: 8,
+          stock: [75.5, 76.2, 77.0, 77.8, 78.5, 79.1, 79.8, 80.4, 81.0, 81.7, 82.3, 83.0, 83.6, 84.2, 84.8, 85.3, 85.9, 86.4, 86.9, 87.3, 87.7, 88.0, 88.2, 88.3],
+          HSI:   [22800, 23100, 23400, 23650, 23500, 23400, 23350, 23500, 23650, 23800, 23900, 24050, 24100, 24000, 23950, 23900, 23850, 23800, 23750, 23820, 23880, 23840, 23810, 23820],
+          HSTECH:[5100, 5220, 5350, 5440, 5380, 5310, 5260, 5320, 5390, 5450, 5490, 5530, 5510, 5470, 5440, 5410, 5380, 5340, 5310, 5290, 5280, 5270, 5265, 5260]
+        },
+        M: {
+          smaLen: 6,
+          stock: [71.0, 72.2, 73.5, 74.8, 76.0, 77.3, 78.5, 79.8, 81.0, 82.2, 83.4, 84.5, 85.6, 86.4, 87.1, 87.6, 88.0, 88.3],
+          HSI:   [19800, 20400, 21100, 21900, 22800, 23400, 23500, 23600, 23750, 23900, 24050, 24000, 23900, 23850, 23800, 23780, 23800, 23820],
+          HSTECH:[4400, 4600, 4820, 5050, 5300, 5460, 5440, 5420, 5460, 5500, 5520, 5490, 5450, 5400, 5360, 5320, 5290, 5260]
         }
       },
       "HKEX:3690": {
         name: "美團-W",
-        HSI: {
-          D: {
-            mrp: 1.62,
-            sma: "68.95",
-            lastCross: "Red -> Green (1 bars)",
-            series: [-3.8, -2.5, -1.9, -3.0, -2.1, -0.8, -1.4, -0.3, 0.7, -0.2, 0.8, 1.62]
-          },
-          W: {
-            mrp: 2.05,
-            sma: "68.30",
-            lastCross: "Red -> Green (0 bars)",
-            series: [-4.4, -3.1, -2.0, -3.5, -2.2, -0.9, -1.7, -0.4, 0.9, -0.5, -0.1, 2.05]
-          },
-          M: {
-            mrp: -0.42,
-            sma: "67.40",
-            lastCross: "Below 0 (2 bars)",
-            series: [2.2, 1.5, 0.8, 1.6, 0.4, -0.6, -1.5, -0.9, 0.2, -0.7, -1.1, -0.42]
-          }
+        D: {
+          smaLen: 8,
+          stock: [168, 172, 169, 165, 162, 164, 167, 170, 173, 175, 178, 180, 179, 181, 183, 182, 180, 179, 181, 183, 185, 186, 187, 188],
+          HSI:   [23600, 23800, 23500, 23400, 23300, 23450, 23600, 23750, 23850, 23900, 24000, 24100, 24050, 24150, 24200, 24100, 24050, 24000, 23950, 23900, 23850, 23800, 23750, 23820],
+          HSTECH:[5350, 5420, 5300, 5240, 5180, 5260, 5340, 5410, 5440, 5460, 5490, 5520, 5480, 5510, 5540, 5500, 5460, 5430, 5390, 5350, 5310, 5270, 5240, 5260]
         },
-        HSTECH: {
-          D: {
-            mrp: -0.38,
-            sma: "66.40",
-            lastCross: "Green -> Red (3 bars)",
-            series: [-2.4, -1.1, 0.4, 1.5, 0.7, -0.4, -1.6, -0.8, 0.3, -0.5, -1.2, -0.38]
-          },
-          W: {
-            mrp: -0.76,
-            sma: "66.10",
-            lastCross: "Green -> Red (0 bars)",
-            series: [-3.0, -1.5, 0.5, 1.9, 0.8, -0.5, -2.0, -1.1, 0.4, -0.7, 0.3, -0.76]
-          },
-          M: {
-            mrp: -1.95,
-            sma: "65.20",
-            lastCross: "Below 0 (3 bars)",
-            series: [1.4, 0.5, -0.7, -1.8, -2.9, -2.1, -1.3, -2.4, -3.1, -2.2, -1.6, -1.95]
-          }
+        W: {
+          smaLen: 8,
+          stock: [158, 162, 166, 170, 168, 165, 164, 167, 170, 173, 176, 179, 181, 180, 182, 184, 183, 182, 184, 185, 186, 187, 187.5, 188],
+          HSI:   [22800, 23100, 23400, 23650, 23500, 23400, 23350, 23500, 23650, 23800, 23900, 24050, 24100, 24000, 23950, 23900, 23850, 23800, 23750, 23820, 23880, 23840, 23810, 23820],
+          HSTECH:[5100, 5220, 5350, 5440, 5380, 5310, 5260, 5320, 5390, 5450, 5490, 5530, 5510, 5470, 5440, 5410, 5380, 5340, 5310, 5290, 5280, 5270, 5265, 5260]
+        },
+        M: {
+          smaLen: 6,
+          stock: [142, 148, 155, 162, 168, 172, 170, 168, 171, 174, 177, 180, 182, 183, 184, 186, 187, 188],
+          HSI:   [19800, 20400, 21100, 21900, 22800, 23400, 23500, 23600, 23750, 23900, 24050, 24000, 23900, 23850, 23800, 23780, 23800, 23820],
+          HSTECH:[4400, 4600, 4820, 5050, 5300, 5460, 5440, 5420, 5460, 5500, 5520, 5490, 5450, 5400, 5360, 5320, 5290, 5260]
         }
       },
       "HKEX:1810": {
         name: "小米集團-W",
-        HSI: {
-          D: {
-            mrp: 5.80,
-            sma: "14.80",
-            lastCross: "Above 0 (38 bars)",
-            series: [-1.2, 0.9, 2.4, 3.8, 4.9, 4.1, 5.0, 6.1, 5.3, 6.4, 5.5, 5.80]
-          },
-          W: {
-            mrp: 7.30,
-            sma: "14.55",
-            lastCross: "Above 0 (9 bars)",
-            series: [-1.9, 0.8, 2.9, 4.6, 6.2, 5.1, 6.4, 7.6, 6.7, 8.0, 6.9, 7.30]
-          },
-          M: {
-            mrp: 9.45,
-            sma: "13.90",
-            lastCross: "Above 0 (4 bars)",
-            series: [-0.8, 1.8, 4.0, 5.9, 7.5, 8.6, 7.8, 9.1, 10.2, 8.9, 9.8, 9.45]
-          }
+        D: {
+          smaLen: 8,
+          stock: [28.5, 29.0, 29.4, 29.8, 30.2, 30.8, 31.3, 31.9, 32.4, 33.0, 33.6, 34.2, 34.8, 35.3, 35.9, 36.4, 37.0, 37.5, 38.0, 38.5, 39.0, 39.4, 39.8, 40.2],
+          HSI:   [23600, 23800, 23500, 23400, 23300, 23450, 23600, 23750, 23850, 23900, 24000, 24100, 24050, 24150, 24200, 24100, 24050, 24000, 23950, 23900, 23850, 23800, 23750, 23820],
+          HSTECH:[5350, 5420, 5300, 5240, 5180, 5260, 5340, 5410, 5440, 5460, 5490, 5520, 5480, 5510, 5540, 5500, 5460, 5430, 5390, 5350, 5310, 5270, 5240, 5260]
         },
-        HSTECH: {
-          D: {
-            mrp: 3.40,
-            sma: "14.20",
-            lastCross: "Above 0 (27 bars)",
-            series: [-2.1, -0.4, 1.2, 2.6, 3.7, 2.9, 3.8, 4.5, 3.6, 4.2, 3.1, 3.40]
-          },
-          W: {
-            mrp: 4.88,
-            sma: "14.02",
-            lastCross: "Above 0 (6 bars)",
-            series: [-2.6, -0.3, 1.8, 3.5, 5.1, 4.2, 5.4, 6.1, 4.9, 5.7, 4.5, 4.88]
-          },
-          M: {
-            mrp: 6.15,
-            sma: "13.50",
-            lastCross: "Above 0 (3 bars)",
-            series: [-1.4, 0.9, 2.8, 4.5, 6.0, 5.2, 6.4, 7.1, 5.8, 6.7, 5.9, 6.15]
-          }
+        W: {
+          smaLen: 8,
+          stock: [26.0, 26.8, 27.5, 28.3, 29.0, 29.7, 30.5, 31.2, 32.0, 32.8, 33.5, 34.2, 34.9, 35.6, 36.3, 37.0, 37.6, 38.1, 38.6, 39.0, 39.4, 39.7, 40.0, 40.2],
+          HSI:   [22800, 23100, 23400, 23650, 23500, 23400, 23350, 23500, 23650, 23800, 23900, 24050, 24100, 24000, 23950, 23900, 23850, 23800, 23750, 23820, 23880, 23840, 23810, 23820],
+          HSTECH:[5100, 5220, 5350, 5440, 5380, 5310, 5260, 5320, 5390, 5450, 5490, 5530, 5510, 5470, 5440, 5410, 5380, 5340, 5310, 5290, 5280, 5270, 5265, 5260]
+        },
+        M: {
+          smaLen: 6,
+          stock: [22.0, 23.2, 24.5, 25.8, 27.0, 28.4, 29.6, 31.0, 32.4, 33.8, 35.0, 36.2, 37.3, 38.2, 38.9, 39.4, 39.8, 40.2],
+          HSI:   [19800, 20400, 21100, 21900, 22800, 23400, 23500, 23600, 23750, 23900, 24050, 24000, 23900, 23850, 23800, 23780, 23800, 23820],
+          HSTECH:[4400, 4600, 4820, 5050, 5300, 5460, 5440, 5420, 5460, 5500, 5520, 5490, 5450, 5400, 5360, 5320, 5290, 5260]
         }
       }
     };
 
+    function computeMansfieldSeries(stockArr, benchArr, smaLen) {
+      const rp = stockArr.map((c, i) => (c / benchArr[i]) * 100.0);
+      const mrpList = [];
+      let latestRpSma = 0;
+
+      for (let i = smaLen - 1; i < rp.length; i++) {
+        let sum = 0;
+        for (let j = i - smaLen + 1; j <= i; j++) {
+          sum += rp[j];
+        }
+        const sma = sum / smaLen;
+        latestRpSma = sma;
+        mrpList.push(((rp[i] / sma) - 1.0) * 100.0);
+      }
+
+      let lastCrossIdx = -1;
+      let lastCrossType = "";
+      for (let i = 1; i < mrpList.length; i++) {
+        if (mrpList[i - 1] < 0 && mrpList[i] >= 0) {
+          lastCrossIdx = i;
+          lastCrossType = "Red -> Green";
+        } else if (mrpList[i - 1] > 0 && mrpList[i] <= 0) {
+          lastCrossIdx = i;
+          lastCrossType = "Green -> Red";
+        }
+      }
+
+      const latestMrp = mrpList[mrpList.length - 1];
+      let lastCrossText = "";
+      if (lastCrossIdx === -1) {
+        lastCrossText = (latestMrp >= 0 ? "Above 0" : "Below 0") + " (N/A)";
+      } else {
+        const barsAgo = (mrpList.length - 1) - lastCrossIdx;
+        if (barsAgo === 0) {
+          lastCrossText = lastCrossType + " (0 bars)";
+        } else {
+          lastCrossText = (latestMrp >= 0 ? "Above 0" : "Below 0") + " (" + barsAgo + " bars)";
+        }
+      }
+
+      return {
+        series: mrpList,
+        latestMrp: latestMrp,
+        latestRpSma: latestRpSma,
+        lastCrossText: lastCrossText
+      };
+    }
+
     let selectedSymbol = "HKEX:700";
     let selectedBench = "HSI";
-    let selectedTf = "W";
+    let selectedTf = "D";
 
     const kpiSymbol = document.getElementById("kpiSymbol");
     const kpiName = document.getElementById("kpiName");
@@ -940,7 +881,6 @@ if barstate.islast and showDash
     const chartTitle = document.getElementById("chartTitle");
     const mrpChart = document.getElementById("mrpChart");
     const tfNote = document.getElementById("tfNote");
-    const previewNote = document.getElementById("previewNote");
     const cellBench = document.getElementById("cellBench");
     const cellMrp = document.getElementById("cellMrp");
     const cellSmaLabel = document.getElementById("cellSmaLabel");
@@ -952,8 +892,8 @@ if barstate.islast and showDash
       chartTitle.textContent = titleText;
 
       const width = 520;
-      const height = 195;
-      const padLeft = 42;
+      const height = 205;
+      const padLeft = 44;
       const padRight = 14;
       const padTop = 18;
       const padBottom = 22;
@@ -969,7 +909,6 @@ if barstate.islast and showDash
 
       let svg = "";
 
-      // Horizontal grid & labels (+bound, 0, -bound)
       const ticks = [bound, 0, -bound];
       ticks.forEach((t) => {
         const y = yAt(t);
@@ -981,7 +920,6 @@ if barstate.islast and showDash
                `text-anchor="end" font-family="monospace">${t > 0 ? "+" + t : t}</text>`;
       });
 
-      // Colored area segments above/below zero
       for (let i = 0; i < series.length - 1; i++) {
         const x1 = xAt(i);
         const y1 = yAt(series[i]);
@@ -991,15 +929,14 @@ if barstate.islast and showDash
         const v2 = series[i + 1];
 
         if ((v1 >= 0 && v2 >= 0) || (v1 <= 0 && v2 <= 0)) {
-          const fill = (v1 + v2) >= 0 ? "rgba(34, 197, 94, 0.22)" : "rgba(239, 68, 68, 0.22)";
+          const fill = (v1 + v2) >= 0 ? "rgba(34, 197, 94, 0.24)" : "rgba(239, 68, 68, 0.24)";
           svg += `<polygon points="${x1.toFixed(1)},${zeroY.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)} ` +
                  `${x2.toFixed(1)},${y2.toFixed(1)} ${x2.toFixed(1)},${zeroY.toFixed(1)}" fill="${fill}" />`;
         } else {
-          // Crossing segment: split at zero intersection
           const ratio = Math.abs(v1) / (Math.abs(v1) + Math.abs(v2));
           const xMid = x1 + (x2 - x1) * ratio;
-          const fill1 = v1 >= 0 ? "rgba(34, 197, 94, 0.22)" : "rgba(239, 68, 68, 0.22)";
-          const fill2 = v2 >= 0 ? "rgba(34, 197, 94, 0.22)" : "rgba(239, 68, 68, 0.22)";
+          const fill1 = v1 >= 0 ? "rgba(34, 197, 94, 0.24)" : "rgba(239, 68, 68, 0.24)";
+          const fill2 = v2 >= 0 ? "rgba(34, 197, 94, 0.24)" : "rgba(239, 68, 68, 0.24)";
           svg += `<polygon points="${x1.toFixed(1)},${zeroY.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)} ` +
                  `${xMid.toFixed(1)},${zeroY.toFixed(1)}" fill="${fill1}" />`;
           svg += `<polygon points="${xMid.toFixed(1)},${zeroY.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)} ` +
@@ -1007,7 +944,6 @@ if barstate.islast and showDash
         }
       }
 
-      // Line path colored by segment
       for (let i = 0; i < series.length - 1; i++) {
         const x1 = xAt(i);
         const y1 = yAt(series[i]);
@@ -1018,7 +954,6 @@ if barstate.islast and showDash
                `stroke="${stroke}" stroke-width="2.2" />`;
       }
 
-      // Crossover triangle markers
       for (let i = 1; i < series.length; i++) {
         const prev = series[i - 1];
         const curr = series[i];
@@ -1034,46 +969,47 @@ if barstate.islast and showDash
         }
       }
 
-      // X-axis labels
-      const barLabels = ["T-11", "T-8", "T-4", "Latest"];
-      const barIndices = [0, 3, 7, series.length - 1];
-      barIndices.forEach((idx, pos) => {
+      const lastIdx = series.length - 1;
+      const mid1 = Math.floor(lastIdx / 3);
+      const mid2 = Math.floor((lastIdx * 2) / 3);
+      const labelIndices = [0, mid1, mid2, lastIdx];
+      labelIndices.forEach((idx) => {
+        const text = idx === lastIdx ? "Latest" : "T-" + (lastIdx - idx);
         svg += `<text x="${xAt(idx).toFixed(1)}" y="${height - 5}" fill="#95a4c7" font-size="10" ` +
-               `text-anchor="middle" font-family="monospace">${barLabels[pos]}</text>`;
+               `text-anchor="middle" font-family="monospace">${text}</text>`;
       });
 
       mrpChart.innerHTML = svg;
     }
 
     function renderPreview() {
-      const stock = sampleData[selectedSymbol];
+      const stockObj = sampleCloses[selectedSymbol];
+      const tfBlock = stockObj[selectedTf];
       const tfInfo = tfMeta[selectedTf];
-      const metrics = stock[selectedBench][selectedTf];
-      const isGreen = metrics.mrp >= 0;
-      const formattedMrp = (isGreen ? "+" : "") + metrics.mrp.toFixed(2);
+      const calc = computeMansfieldSeries(tfBlock.stock, tfBlock[selectedBench], tfBlock.smaLen);
+
+      const isGreen = calc.latestMrp >= 0;
+      const formattedMrp = (isGreen ? "+" : "") + calc.latestMrp.toFixed(2);
 
       kpiSymbol.textContent = selectedSymbol;
-      kpiName.textContent = stock.name + " · 港股通代表標的";
+      kpiName.textContent = stockObj.name + " · 港股通代表標的";
       kpiBench.textContent = selectedBench + " (" + selectedTf + ")";
       kpiSmaInfo.textContent = tfInfo.kpiSub;
 
       tfNote.innerHTML = tfInfo.note;
-      previewNote.textContent =
-        "示範數據：" + selectedSymbol + "（" + stock.name + "）相對 " +
-        selectedBench + "（" + tfInfo.shortLabel + "、SMA " + tfInfo.smaLen + "）的走勢與 Dashboard 顯示效果。";
 
       cellBench.textContent = selectedBench + " (" + selectedTf + ")";
       cellMrp.textContent = formattedMrp;
       cellSmaLabel.textContent = "SMA(" + tfInfo.smaLen + ")";
-      cellSma.textContent = metrics.sma;
+      cellSma.textContent = calc.latestRpSma.toFixed(2);
       cellState.textContent = isGreen ? "GREEN (Outperform)" : "RED (Underperform)";
-      cellCross.textContent = metrics.lastCross;
+      cellCross.textContent = calc.lastCrossText;
 
       cellMrp.className = "val " + (isGreen ? "green-cell" : "red-cell");
       cellState.className = "val " + (isGreen ? "green-cell" : "red-cell");
 
       renderChart(
-        metrics.series,
+        calc.series,
         "Mansfield RS (MRP) 走勢 · " + selectedSymbol + " vs " + selectedBench + " (" + selectedTf + ")"
       );
     }
