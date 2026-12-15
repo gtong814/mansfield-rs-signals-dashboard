@@ -2,7 +2,7 @@
 // © tvstudy202211
 
 // This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
-// © franmor01981 (Extended with zero-line triangle signals & info dashboard)
+// © franmor01981 (Extended with zero-line triangle signals, info dashboard & alert conditions)
 
 //@version=6
 indicator("Mansfield RS + Signals + Dashboard", overlay=false)
@@ -40,7 +40,7 @@ redToGreen = ta.crossover(mrp, 0.0)
 // 綠轉紅：MRP 從 > 0 下穿 <= 0
 greenToRed = ta.crossunder(mrp, 0.0)
 
-// 零軸參考線與 MRP 面積圖
+// 零軸參考線與 MRP 面積圖（plot_0 為 mrp）
 hline(0.0, title="Zero Line", color=color.gray, linestyle=hline.style_dashed)
 plot(mrp, title="Mansfield RS", style=plot.style_area, color=plotColor)
 
@@ -62,6 +62,19 @@ plotshape(
      location = location.absolute,
      color = color.red,
      size = size.small
+ )
+
+// === Zero-Line Crossover Alert Conditions ===
+alertcondition(
+     condition = redToGreen,
+     title = "Red to Green (MRP Cross Above 0)",
+     message = "{{ticker}} Mansfield RS crossed above zero (Red -> Green) on {{interval}}. Current MRP: {{plot_0}}"
+ )
+
+alertcondition(
+     condition = greenToRed,
+     title = "Green to Red (MRP Cross Below 0)",
+     message = "{{ticker}} Mansfield RS crossed below zero (Green -> Red) on {{interval}}. Current MRP: {{plot_0}}"
  )
 
 // === Dashboard (Table) ===
