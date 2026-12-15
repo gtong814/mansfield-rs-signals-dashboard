@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mansfield RS + Signals + Dashboard (Pine Script v6)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a30;
+      --surface-2: #18223d;
+      --border: #263459;
+      --text: #e6ecf8;
+      --muted: #95a4c7;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      padding-bottom: 1.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.6rem;
+    }
+
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 640px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin: 1.75rem 0;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+
+    .kpi-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .status-green {
+      color: var(--green);
+    }
+
+    .status-red {
+      color: var(--red);
+    }
+
+    section {
+      margin-top: 2.25rem;
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      margin: 0 0 0.9rem;
+      padding-bottom: 0.4rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .card h3 {
+      margin: 0 0 0.6rem;
+      font-size: 1.05rem;
+    }
+
+    .dash-preview {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      overflow: hidden;
+      border-radius: 8px;
+    }
+
+    .dash-preview th,
+    .dash-preview td {
+      padding: 0.6rem 0.85rem;
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .dash-preview th {
+      background: #090d1a;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .dash-preview td.metric {
+      background: rgba(71, 85, 105, 0.35);
+      font-weight: 500;
+    }
+
+    .dash-preview td.val {
+      background: rgba(71, 85, 105, 0.2);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .dash-preview td.green-cell {
+      background: var(--green-bg);
+      color: #86efac;
+      font-weight: 600;
+    }
+
+    table.ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 0.9rem;
+    }
+
+    table.ref-table th,
+    table.ref-table td {
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.ref-table th {
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    table.ref-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86em;
+      background: rgba(148, 163, 184, 0.14);
+      padding: 0.12rem 0.35rem;
+      border-radius: 5px;
+    }
+
+    .code-box {
+      position: relative;
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .code-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.65rem 1rem;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    button.copy-btn {
+      background: var(--accent);
+      color: #051322;
+      border: none;
+      border-radius: 6px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.copy-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    pre {
+      margin: 0;
+      padding: 1rem;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: #dbeafe;
+    }
+
+    .formula-block {
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      padding: 0.75rem 1rem;
+      border-radius: 0 8px 8px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      margin: 0.6rem 0;
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="badge">TradingView Pine Script v6 · MPL-2.0</span>
+        <h1>Mansfield RS + Signals + Dashboard</h1>
+        <p class="subtitle">
+          Relative strength oscillator comparing the active chart symbol against a configurable benchmark,
+          with zero-line crossover markers, alert conditions, and a live chart dashboard.
+        </p>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Default Benchmark</div>
+        <div class="kpi-value">SP:SPX (W)</div>
+        <div class="kpi-sub">Supports D, W, M resolutions</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Default SMA Window</div>
+        <div class="kpi-value">52 Bars</div>
+        <div class="kpi-sub">Standard 1-year weekly lookback</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Outperform State</div>
+        <div class="kpi-value status-green">MRP &ge; 0.00</div>
+        <div class="kpi-sub">Green area &amp; ▲ Red &rarr; Green signal</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Underperform State</div>
+        <div class="kpi-value status-red">MRP &lt; 0.00</div>
+        <div class="kpi-sub">Red area &amp; ▼ Green &rarr; Red signal</div>
+      </div>
+    </div>
+
+    <section>
+      <h2>Dashboard Preview &amp; Methodology</h2>
+      <div class="two-col">
+        <div class="card">
+          <h3>On-Chart Table Layout (Example)</h3>
+          <table class="dash-preview">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="metric">Benchmark</td>
+                <td class="val">SP:SPX (W)</td>
+              </tr>
+              <tr>
+                <td class="metric">Mansfield RS</td>
+                <td class="val green-cell">+4.25</td>
+              </tr>
+              <tr>
+                <td class="metric">SMA(52)</td>
+                <td class="val">102.40</td>
+              </tr>
+              <tr>
+                <td class="metric">Trend State</td>
+                <td class="val green-cell">GREEN (Outperform)</td>
+              </tr>
+              <tr>
+                <td class="metric">Last Cross</td>
+                <td class="val">Red -&gt; Green (6 bars)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Calculation Formulas</h3>
+          <div class="formula-block">RP = (close / benchClose) * 100.0</div>
+          <div class="formula-block">rpSma = ta.sma(rp, smaLen)</div>
+          <div class="formula-block">mrp = ((rp / rpSma) - 1.0) * (mult100 ? 100.0 : 10.0)</div>
+          <p class="subtitle">
+            <strong>Signals &amp; Alerts:</strong> <code>ta.crossover(mrp, 0.0)</code> triggers Red &rarr; Green;
+            <code>ta.crossunder(mrp, 0.0)</code> triggers Green &rarr; Red.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Inputs Reference</h2>
+      <table class="ref-table">
+        <thead>
+          <tr>
+            <th>Input Title</th>
+            <th>Type</th>
+            <th>Default</th>
+            <th>Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Benchmark Symbol</code></td>
+            <td><code>symbol</code></td>
+            <td><code>SP:SPX</code></td>
+            <td>Reference ticker fetched via <code>request.security</code>.</td>
+          </tr>
+          <tr>
+            <td><code>Resolution</code></td>
+            <td><code>timeframe</code></td>
+            <td><code>W</code></td>
+            <td>Benchmark timeframe (<code>D</code>, <code>W</code>, or <code>M</code>).</td>
+          </tr>
+          <tr>
+            <td><code>SMA Length</code></td>
+            <td><code>int</code></td>
+            <td><code>52</code></td>
+            <td>Moving average length applied to relative price (<code>minval=1</code>).</td>
+          </tr>
+          <tr>
+            <td><code>Multiply by 100 (Standard Mansfield)</code></td>
+            <td><code>bool</code></td>
+            <td><code>true</code></td>
+            <td>Scales zero-centered percentage deviation by <code>100.0</code> (or <code>10.0</code> when false).</td>
+          </tr>
+          <tr>
+            <td><code>Fill Gaps (barmerge.gaps_off)</code></td>
+            <td><code>bool</code></td>
+            <td><code>true</code></td>
+            <td>Controls gap filling when merging benchmark series.</td>
+          </tr>
+          <tr>
+            <td><code>Show Dashboard</code></td>
+            <td><code>bool</code></td>
+            <td><code>true</code></td>
+            <td>Displays or hides the top-right info table on the latest bar.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Pine Script v6 Source</h2>
+      <div class="code-box">
+        <div class="code-toolbar">
+          <span>indicators/mansfield_rs_signals_dashboard.pine</span>
+          <button class="copy-btn" id="copyBtn" type="button">Copy Code</button>
+        </div>
+        <pre id="pineCode">// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © tvstudy202211
+
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © franmor01981 (Extended with zero-line triangle signals, info dashboard &amp; alert conditions)
+
+//@version=6
+indicator("Mansfield RS + Signals + Dashboard", overlay=false)
+
+// === 輸入設定 ===
+sym        = input.symbol(title="Benchmark Symbol", defval="SP:SPX")
+res        = input.timeframe(title="Resolution", defval="W", options=["D", "W", "M"])
+smaLen     = input.int(title="SMA Length", defval=52, minval=1)
+mult100    = input.bool(title="Multiply by 100 (Standard Mansfield)", defval=true)
+useGapsOff = input.bool(title="Fill Gaps (barmerge.gaps_off)", defval=true)
+showDash   = input.bool(title="Show Dashboard", defval=true)
+
+// === 取得基準指數資料 ===
+benchClose = request.security(
+     sym,
+     res,
+     close,
+     gaps = useGapsOff ? barmerge.gaps_off : barmerge.gaps_on,
+     lookahead = barmerge.lookahead_off
+ )
+
+// === 計算 RP 與 Mansfield RS (MRP) ===
+rp     = (close / benchClose) * 100.0
+rpSma  = ta.sma(rp, smaLen)
+scale  = mult100 ? 100.0 : 10.0
+mrp    = ((rp / rpSma) - 1.0) * scale
+
+// === 紅綠狀態與零軸交叉訊號 ===
+isGreen   = mrp &gt;= 0.0
+plotColor = isGreen ? color.new(color.green, 25) : color.new(color.red, 25)
+slateBg   = color.rgb(71, 85, 105, 30)
+
+// 紅轉綠：MRP 從 &lt; 0 上穿 &gt;= 0
+redToGreen = ta.crossover(mrp, 0.0)
+// 綠轉紅：MRP 從 &gt; 0 下穿 &lt;= 0
+greenToRed = ta.crossunder(mrp, 0.0)
+
+// 零軸參考線與 MRP 面積圖（plot_0 為 mrp）
+hline(0.0, title="Zero Line", color=color.gray, linestyle=hline.style_dashed)
+plot(mrp, title="Mansfield RS", style=plot.style_area, color=plotColor)
+
+// 綠色正三角：顯示紅轉綠位置
+plotshape(
+     series = redToGreen ? mrp : na,
+     title = "Red to Green (Up Triangle)",
+     style = shape.triangleup,
+     location = location.absolute,
+     color = color.lime,
+     size = size.small
+ )
+
+// 紅色倒三角：顯示綠轉紅位置
+plotshape(
+     series = greenToRed ? mrp : na,
+     title = "Green to Red (Down Triangle)",
+     style = shape.triangledown,
+     location = location.absolute,
+     color = color.red,
+     size = size.small
+ )
+
+// === Zero-Line Crossover Alert Conditions ===
+alertcondition(
+     condition = redToGreen,
+     title = "Red to Green (MRP Cross Above 0)",
+     message = "{{ticker}} Mansfield RS crossed above zero (Red -&gt; Green) on {{interval}}. Current MRP: {{plot_0}}"
+ )
+
+alertcondition(
+     condition = greenToRed,
+     title = "Green to Red (MRP Cross Below 0)",
+     message = "{{ticker}} Mansfield RS crossed below zero (Green -&gt; Red) on {{interval}}. Current MRP: {{plot_0}}"
+ )
+
+// === Dashboard (Table) ===
+var table dash = table.new(position.top_right, 2, 6, border_width=1)
+
+if barstate.islast and showDash
+    stateText  = isGreen ? "GREEN (Outperform)" : "RED (Underperform)"
+    stateColor = isGreen ? color.new(color.green, 20) : color.new(color.red, 20)
+
+    lastSignal = redToGreen ? "Red -&gt; Green" : greenToRed ? "Green -&gt; Red" : (isGreen ? "Above 0" : "Below 0")
+    barsSinceCross = ta.barssince(redToGreen or greenToRed)
+    sinceText = na(barsSinceCross) ? "N/A" : str.tostring(barsSinceCross) + " bars"
+
+    table.cell(dash, 0, 0, "Metric", text_color=color.white, bgcolor=color.new(color.black, 10))
+    table.cell(dash, 1, 0, "Value",  text_color=color.white, bgcolor=color.new(color.black, 10))
+
+    table.cell(dash, 0, 1, "Benchmark", text_color=color.white, bgcolor=slateBg)
+    table.cell(dash, 1, 1, sym + " (" + res + ")", text_color=color.white, bgcolor=slateBg)
+
+    table.cell(dash, 0, 2, "Mansfield RS", text_color=color.white, bgcolor=slateBg)
+    table.cell(dash, 1, 2, str.tostring(mrp, "#.##"), text_color=color.white, bgcolor=stateColor)
+
+    table.cell(dash, 0, 3, "SMA(" + str.tostring(smaLen) + ")", text_color=color.white, bgcolor=slateBg)
+    table.cell(dash, 1, 3, str.tostring(rpSma, "#.##"), text_color=color.white, bgcolor=slateBg)
+
+    table.cell(dash, 0, 4, "Trend State", text_color=color.white, bgcolor=slateBg)
+    table.cell(dash, 1, 4, stateText, text_color=color.white, bgcolor=stateColor)
+
+    table.cell(dash, 0, 5, "Last Cross", text_color=color.white, bgcolor=slateBg)
+    table.cell(dash, 1, 5, lastSignal + " (" + sinceText + ")", text_color=color.white, bgcolor=slateBg)</pre>
+      </div>
+    </section>
+
+    <footer>
+      Licensed under Mozilla Public License 2.0 (MPL-2.0). Host via GitHub Pages by enabling Pages on your repository's <code>main</code> branch root.
+    </footer>
+  </div>
+
+  <script>
+    const copyBtn = document.getElementById("copyBtn");
+    const pineCode = document.getElementById("pineCode");
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(pineCode.textContent);
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => {
+          copyBtn.textContent = "Copy Code";
+        }, 1800);
+      } catch {
+        copyBtn.textContent = "Select & Copy";
+      }
+    });
+  </script>
+</body>
+</html>
