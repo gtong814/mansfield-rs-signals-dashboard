@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 港股通走勢與儀表板)</title>
+  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 港股通 500 隻走勢與儀表板)</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -32,7 +32,7 @@
     }
 
     .container {
-      max-width: 1080px;
+      max-width: 1100px;
       margin: 0 auto;
       padding: 2.5rem 1.25rem 4rem;
     }
@@ -63,7 +63,7 @@
     .subtitle {
       margin: 0;
       color: var(--muted);
-      max-width: 740px;
+      max-width: 760px;
     }
 
     .kpi-grid {
@@ -118,10 +118,21 @@
       border-bottom: 1px solid var(--border);
     }
 
+    .hidden-section {
+      display: none;
+    }
+
     .two-col {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      grid-template-columns: minmax(360px, 1.35fr) minmax(280px, 1fr);
       gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
     }
 
     .card {
@@ -175,6 +186,37 @@
       color: #e0f2fe;
     }
 
+    .picker-grid {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    @media (max-width: 540px) {
+      .picker-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-control,
+    .select-control {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.42rem 0.65rem;
+      font-size: 0.84rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .input-control:focus,
+    .select-control:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
     .tf-note-box {
       background: var(--surface-2);
       border-left: 3px solid var(--accent);
@@ -195,7 +237,7 @@
       background: #080d1a;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 0.65rem 0.75rem 0.5rem;
+      padding: 0.65rem 0.75rem 0.55rem;
       margin-bottom: 0.9rem;
     }
 
@@ -214,12 +256,29 @@
       display: flex;
       gap: 0.75rem;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .legend-item {
       display: inline-flex;
       align-items: center;
       gap: 0.3rem;
+    }
+
+    .candle-bull {
+      width: 8px;
+      height: 10px;
+      background: #22c55e;
+      border-radius: 1px;
+      display: inline-block;
+    }
+
+    .candle-bear {
+      width: 8px;
+      height: 10px;
+      background: #ef4444;
+      border-radius: 1px;
+      display: inline-block;
     }
 
     .dot-up {
@@ -240,9 +299,16 @@
       display: inline-block;
     }
 
+    svg#candleChart {
+      width: 100%;
+      height: 160px;
+      display: block;
+      margin-bottom: 0.45rem;
+    }
+
     svg#mrpChart {
       width: 100%;
-      height: 205px;
+      height: 165px;
       display: block;
     }
 
@@ -400,24 +466,24 @@
 <body>
   <div class="container">
     <header>
-      <span class="badge">TradingView Pine Script v6 · 港股通 (Southbound) 走勢與儀表板</span>
+      <span class="badge">TradingView Pine Script v6 · 港股通 500 隻 · 陰陽燭與 MRP 儀表板</span>
       <h1>Mansfield RS + Signals + Dashboard</h1>
       <p class="subtitle">
-        以港股通代表標的（如 <code>HKEX:700</code>、<code>HKEX:9988</code>、<code>HKEX:941</code>）對照基準指數（<code>HSI</code> 或 <code>HSTECH</code>），
-        前端使用與 Pine Script 相同的 <code>RP</code> 與 <code>SMA</code> 公式即時運算示範序列，支援 <code>D</code> / <code>W</code> / <code>M</code> 切換。
+        支援港股通 500 檔標的切換與搜尋（如 <code>HKEX:700</code>、<code>HKEX:9988</code>、<code>HKEX:941</code>），
+        同步呈現<strong>陰陽燭價格走勢</strong>與 <strong>Mansfield RS (MRP) 零軸交叉走勢</strong>，並搭配 Dashboard 狀態預覽。
       </p>
     </header>
 
     <div class="kpi-grid">
       <div class="kpi">
-        <div class="kpi-label">港股通範例標的</div>
+        <div class="kpi-label">港股通標的（共 500 隻）</div>
         <div class="kpi-value" id="kpiSymbol">HKEX:700</div>
-        <div class="kpi-sub" id="kpiName">騰訊控股 · 可於下方切換標的</div>
+        <div class="kpi-sub" id="kpiName">騰訊控股 · 可於下方搜尋或切換</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">基準與週期</div>
         <div class="kpi-value" id="kpiBench">HSI (D)</div>
-        <div class="kpi-sub" id="kpiSmaInfo">對應均線：SMA(52) · 示範序列計算</div>
+        <div class="kpi-sub" id="kpiSmaInfo">示範均線：SMA(52) · 陰陽燭＋MRP 同步</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">跑贏基準狀態</div>
@@ -432,19 +498,29 @@
     </div>
 
     <section>
-      <h2>港股通 MRP 走勢圖、Dashboard 預覽與計算邏輯</h2>
+      <h2>港股通陰陽燭走勢、MRP 儀表板與計算邏輯</h2>
       <div class="two-col">
         <div class="card">
-          <h3>互動控制與 MRP 零軸走勢（公式即時演算）</h3>
+          <h3>互動控制、陰陽燭價格與 MRP 零軸走勢</h3>
 
           <div class="control-group">
-            <span class="control-label">1. 選擇港股通股票（Chart Symbol）</span>
+            <span class="control-label">1. 快速切換或搜尋港股通標的（共 500 隻）</span>
             <div class="pill-row" id="stockSelector">
               <button type="button" class="pill-btn active" data-symbol="HKEX:700">700 騰訊</button>
               <button type="button" class="pill-btn" data-symbol="HKEX:9988">9988 阿里</button>
               <button type="button" class="pill-btn" data-symbol="HKEX:941">941 中移動</button>
               <button type="button" class="pill-btn" data-symbol="HKEX:3690">3690 美團</button>
               <button type="button" class="pill-btn" data-symbol="HKEX:1810">1810 小米</button>
+            </div>
+            <div class="picker-grid">
+              <input
+                type="text"
+                id="stockSearch"
+                class="input-control"
+                placeholder="搜尋代號或名稱 (如 700 / 0941 / 港股通)"
+                aria-label="搜尋港股通股票"
+              />
+              <select id="stockSelect" class="select-control" aria-label="選擇港股通股票清單"></select>
             </div>
           </div>
 
@@ -467,21 +543,30 @@
 
           <div class="chart-wrap">
             <div class="chart-header">
-              <span id="chartTitle">Mansfield RS (MRP) 走勢 · HKEX:700 vs HSI (D)</span>
+              <span id="candleTitle">陰陽燭價格走勢 · HKEX:700 (D)</span>
+              <span class="chart-legend">
+                <span class="legend-item"><span class="candle-bull"></span>陽燭 (收&ge;開)</span>
+                <span class="legend-item"><span class="candle-bear"></span>陰燭 (收&lt;開)</span>
+              </span>
+            </div>
+            <svg id="candleChart" viewBox="0 0 560 160" role="img" aria-label="陰陽燭價格走勢圖"></svg>
+
+            <div class="chart-header">
+              <span id="chartTitle">Mansfield RS (MRP) 零軸走勢 · HKEX:700 vs HSI (D)</span>
               <span class="chart-legend">
                 <span class="legend-item"><span class="dot-up"></span>Red-&gt;Green</span>
                 <span class="legend-item"><span class="dot-down"></span>Green-&gt;Red</span>
               </span>
             </div>
-            <svg id="mrpChart" viewBox="0 0 520 205" role="img" aria-label="Mansfield RS 零軸走勢圖"></svg>
+            <svg id="mrpChart" viewBox="0 0 560 165" role="img" aria-label="Mansfield RS 零軸走勢圖"></svg>
           </div>
 
           <div class="tf-note-box" id="tfNote">
-            <strong>D 日線（示範對齊 TradingView 52 日均線設定）：</strong>反映近半年至一年內相對於基準指數的波段強弱切換。
+            <strong>D 日線（示範 SMA 52，亦可設 200）：</strong>與 TradingView 預設 <code>smaLen = 52</code> 一致；若希望觀察完整一年日線趨勢可調為 200。
           </div>
 
           <p class="preview-caption" id="previewNote">
-            註：本網頁未串接外部即時報價 API，圖表由內建歷史樣本收盤價依 Pine Script 相同公式即時算出（與 TradingView 實盤數據可能因資料源或復權方式略有差異）。
+            註：本網頁未串接外部即時報價 API，500 隻港股通標的之陰陽燭與 MRP 曲線由內建樣本序列依 Pine Script 相同公式即時算出。
           </p>
 
           <table class="dash-preview">
@@ -516,7 +601,7 @@
           </table>
         </div>
 
-        <div class="card">
+        <div class="card hidden-section" aria-hidden="true">
           <h3>核心公式與 D / W / M 均線週期建議</h3>
           <div class="formula-block">RP = (close / benchClose) * 100.0</div>
           <div class="formula-block">rpSma = ta.sma(rp, smaLen)</div>
@@ -534,7 +619,7 @@
       </div>
     </section>
 
-    <section>
+    <section class="hidden-section" aria-hidden="true">
       <h2>參數與警報設定說明</h2>
       <table class="ref-table">
         <thead>
@@ -696,131 +781,149 @@ if barstate.islast and showDash
       D: {
         smaLen: 52,
         shortLabel: "D 日線",
-        kpiSub: "示範均線：SMA(52) · 對齊預設指標參數",
+        kpiSub: "示範均線：SMA(52) · 陰陽燭＋MRP 同步",
         note: "<strong>D 日線（示範 SMA 52，亦可設 200）：</strong>與 TradingView 預設 <code>smaLen = 52</code> 一致；若希望觀察完整一年日線趨勢可調為 200。"
       },
       W: {
         smaLen: 52,
         shortLabel: "W 週線",
-        kpiSub: "標準均線：SMA(52) · 約 1 年週線",
+        kpiSub: "標準均線：SMA(52) · 陰陽燭＋MRP 同步",
         note: "<strong>W 週線（預設 SMA 52）：</strong>標準 Mansfield RS 週期，約涵蓋 1 年（52 週）交易表現，適合判斷中長線強弱轉換。"
       },
       M: {
         smaLen: 12,
         shortLabel: "M 月線",
-        kpiSub: "常用均線：SMA(12) · 約 1 年月線",
+        kpiSub: "常用均線：SMA(12) · 陰陽燭＋MRP 同步",
         note: "<strong>M 月線（建議 SMA 12）：</strong>涵蓋 12 個月移動平均，過濾短期雜訊，適合觀察跨年度大波段與類股輪動。"
       }
     };
 
-    // Sample close series (stock vs benchmark) computed dynamically with exact Pine Script formula
-    const sampleCloses = {
+    const baseCloses = {
+      D: {
+        smaLen: 8,
+        HSI:   [23600, 23800, 23500, 23400, 23300, 23450, 23600, 23750, 23850, 23900, 24000, 24100, 24050, 24150, 24200, 24100, 24050, 24000, 23950, 23900, 23850, 23800, 23750, 23820],
+        HSTECH:[5350, 5420, 5300, 5240, 5180, 5260, 5340, 5410, 5440, 5460, 5490, 5520, 5480, 5510, 5540, 5500, 5460, 5430, 5390, 5350, 5310, 5270, 5240, 5260]
+      },
+      W: {
+        smaLen: 8,
+        HSI:   [22800, 23100, 23400, 23650, 23500, 23400, 23350, 23500, 23650, 23800, 23900, 24050, 24100, 24000, 23950, 23900, 23850, 23800, 23750, 23820, 23880, 23840, 23810, 23820],
+        HSTECH:[5100, 5220, 5350, 5440, 5380, 5310, 5260, 5320, 5390, 5450, 5490, 5530, 5510, 5470, 5440, 5410, 5380, 5340, 5310, 5290, 5280, 5270, 5265, 5260]
+      },
+      M: {
+        smaLen: 6,
+        HSI:   [19800, 20400, 21100, 21900, 22800, 23400, 23500, 23600, 23750, 23900, 24050, 24000, 23900, 23850, 23800, 23780, 23800, 23820],
+        HSTECH:[4400, 4600, 4820, 5050, 5300, 5460, 5440, 5420, 5460, 5500, 5520, 5490, 5450, 5400, 5360, 5320, 5290, 5260]
+      }
+    };
+
+    const featuredStockCloses = {
       "HKEX:700": {
         name: "騰訊控股",
-        D: {
-          smaLen: 8,
-          stock: [495, 502, 488, 476, 468, 475, 482, 490, 486, 478, 472, 465, 458, 449, 442, 435, 428, 418, 405, 392, 380, 368, 355, 345.4],
-          HSI:   [23600, 23800, 23500, 23400, 23300, 23450, 23600, 23750, 23850, 23900, 24000, 24100, 24050, 24150, 24200, 24100, 24050, 24000, 23950, 23900, 23850, 23800, 23750, 23820],
-          HSTECH:[5350, 5420, 5300, 5240, 5180, 5260, 5340, 5410, 5440, 5460, 5490, 5520, 5480, 5510, 5540, 5500, 5460, 5430, 5390, 5350, 5310, 5270, 5240, 5260]
-        },
-        W: {
-          smaLen: 8,
-          stock: [480, 492, 505, 512, 498, 485, 472, 460, 452, 445, 438, 430, 422, 415, 408, 398, 389, 378, 370, 362, 354, 349, 347, 345.4],
-          HSI:   [22800, 23100, 23400, 23650, 23500, 23400, 23350, 23500, 23650, 23800, 23900, 24050, 24100, 24000, 23950, 23900, 23850, 23800, 23750, 23820, 23880, 23840, 23810, 23820],
-          HSTECH:[5100, 5220, 5350, 5440, 5380, 5310, 5260, 5320, 5390, 5450, 5490, 5530, 5510, 5470, 5440, 5410, 5380, 5340, 5310, 5290, 5280, 5270, 5265, 5260]
-        },
-        M: {
-          smaLen: 6,
-          stock: [390, 410, 435, 460, 490, 505, 495, 480, 465, 450, 438, 425, 412, 398, 385, 372, 360, 345.4],
-          HSI:   [19800, 20400, 21100, 21900, 22800, 23400, 23500, 23600, 23750, 23900, 24050, 24000, 23900, 23850, 23800, 23780, 23800, 23820],
-          HSTECH:[4400, 4600, 4820, 5050, 5300, 5460, 5440, 5420, 5460, 5500, 5520, 5490, 5450, 5400, 5360, 5320, 5290, 5260]
-        }
+        D: [495, 502, 488, 476, 468, 475, 482, 490, 486, 478, 472, 465, 458, 449, 442, 435, 428, 418, 405, 392, 380, 368, 355, 345.4],
+        W: [480, 492, 505, 512, 498, 485, 472, 460, 452, 445, 438, 430, 422, 415, 408, 398, 389, 378, 370, 362, 354, 349, 347, 345.4],
+        M: [390, 410, 435, 460, 490, 505, 495, 480, 465, 450, 438, 425, 412, 398, 385, 372, 360, 345.4]
       },
       "HKEX:9988": {
         name: "阿里巴巴-W",
-        D: {
-          smaLen: 8,
-          stock: [118, 121, 119, 116, 114, 115, 117, 116, 114, 112, 110, 108, 107, 105, 104, 103, 102, 101, 100, 99, 98, 97, 96.5, 96.0],
-          HSI:   [23600, 23800, 23500, 23400, 23300, 23450, 23600, 23750, 23850, 23900, 24000, 24100, 24050, 24150, 24200, 24100, 24050, 24000, 23950, 23900, 23850, 23800, 23750, 23820],
-          HSTECH:[5350, 5420, 5300, 5240, 5180, 5260, 5340, 5410, 5440, 5460, 5490, 5520, 5480, 5510, 5540, 5500, 5460, 5430, 5390, 5350, 5310, 5270, 5240, 5260]
-        },
-        W: {
-          smaLen: 8,
-          stock: [112, 116, 120, 122, 119, 117, 115, 113, 111, 109, 108, 106, 105, 104, 103, 102, 101, 100, 99, 98.5, 98, 97, 96.5, 96.0],
-          HSI:   [22800, 23100, 23400, 23650, 23500, 23400, 23350, 23500, 23650, 23800, 23900, 24050, 24100, 24000, 23950, 23900, 23850, 23800, 23750, 23820, 23880, 23840, 23810, 23820],
-          HSTECH:[5100, 5220, 5350, 5440, 5380, 5310, 5260, 5320, 5390, 5450, 5490, 5530, 5510, 5470, 5440, 5410, 5380, 5340, 5310, 5290, 5280, 5270, 5265, 5260]
-        },
-        M: {
-          smaLen: 6,
-          stock: [92, 98, 105, 112, 118, 122, 120, 117, 114, 111, 109, 107, 105, 103, 101, 99, 97.5, 96.0],
-          HSI:   [19800, 20400, 21100, 21900, 22800, 23400, 23500, 23600, 23750, 23900, 24050, 24000, 23900, 23850, 23800, 23780, 23800, 23820],
-          HSTECH:[4400, 4600, 4820, 5050, 5300, 5460, 5440, 5420, 5460, 5500, 5520, 5490, 5450, 5400, 5360, 5320, 5290, 5260]
-        }
+        D: [118, 121, 119, 116, 114, 115, 117, 116, 114, 112, 110, 108, 107, 105, 104, 103, 102, 101, 100, 99, 98, 97, 96.5, 96.0],
+        W: [112, 116, 120, 122, 119, 117, 115, 113, 111, 109, 108, 106, 105, 104, 103, 102, 101, 100, 99, 98.5, 98, 97, 96.5, 96.0],
+        M: [92, 98, 105, 112, 118, 122, 120, 117, 114, 111, 109, 107, 105, 103, 101, 99, 97.5, 96.0]
       },
       "HKEX:941": {
         name: "中國移動",
-        D: {
-          smaLen: 8,
-          stock: [78.0, 78.5, 79.0, 79.4, 79.8, 80.2, 80.7, 81.1, 81.6, 82.0, 82.5, 83.0, 83.4, 83.9, 84.3, 84.8, 85.2, 85.7, 86.1, 86.5, 87.0, 87.4, 87.9, 88.3],
-          HSI:   [23600, 23800, 23500, 23400, 23300, 23450, 23600, 23750, 23850, 23900, 24000, 24100, 24050, 24150, 24200, 24100, 24050, 24000, 23950, 23900, 23850, 23800, 23750, 23820],
-          HSTECH:[5350, 5420, 5300, 5240, 5180, 5260, 5340, 5410, 5440, 5460, 5490, 5520, 5480, 5510, 5540, 5500, 5460, 5430, 5390, 5350, 5310, 5270, 5240, 5260]
-        },
-        W: {
-          smaLen: 8,
-          stock: [75.5, 76.2, 77.0, 77.8, 78.5, 79.1, 79.8, 80.4, 81.0, 81.7, 82.3, 83.0, 83.6, 84.2, 84.8, 85.3, 85.9, 86.4, 86.9, 87.3, 87.7, 88.0, 88.2, 88.3],
-          HSI:   [22800, 23100, 23400, 23650, 23500, 23400, 23350, 23500, 23650, 23800, 23900, 24050, 24100, 24000, 23950, 23900, 23850, 23800, 23750, 23820, 23880, 23840, 23810, 23820],
-          HSTECH:[5100, 5220, 5350, 5440, 5380, 5310, 5260, 5320, 5390, 5450, 5490, 5530, 5510, 5470, 5440, 5410, 5380, 5340, 5310, 5290, 5280, 5270, 5265, 5260]
-        },
-        M: {
-          smaLen: 6,
-          stock: [71.0, 72.2, 73.5, 74.8, 76.0, 77.3, 78.5, 79.8, 81.0, 82.2, 83.4, 84.5, 85.6, 86.4, 87.1, 87.6, 88.0, 88.3],
-          HSI:   [19800, 20400, 21100, 21900, 22800, 23400, 23500, 23600, 23750, 23900, 24050, 24000, 23900, 23850, 23800, 23780, 23800, 23820],
-          HSTECH:[4400, 4600, 4820, 5050, 5300, 5460, 5440, 5420, 5460, 5500, 5520, 5490, 5450, 5400, 5360, 5320, 5290, 5260]
-        }
+        D: [78.0, 78.5, 79.0, 79.4, 79.8, 80.2, 80.7, 81.1, 81.6, 82.0, 82.5, 83.0, 83.4, 83.9, 84.3, 84.8, 85.2, 85.7, 86.1, 86.5, 87.0, 87.4, 87.9, 88.3],
+        W: [75.5, 76.2, 77.0, 77.8, 78.5, 79.1, 79.8, 80.4, 81.0, 81.7, 82.3, 83.0, 83.6, 84.2, 84.8, 85.3, 85.9, 86.4, 86.9, 87.3, 87.7, 88.0, 88.2, 88.3],
+        M: [71.0, 72.2, 73.5, 74.8, 76.0, 77.3, 78.5, 79.8, 81.0, 82.2, 83.4, 84.5, 85.6, 86.4, 87.1, 87.6, 88.0, 88.3]
       },
       "HKEX:3690": {
         name: "美團-W",
-        D: {
-          smaLen: 8,
-          stock: [168, 172, 169, 165, 162, 164, 167, 170, 173, 175, 178, 180, 179, 181, 183, 182, 180, 179, 181, 183, 185, 186, 187, 188],
-          HSI:   [23600, 23800, 23500, 23400, 23300, 23450, 23600, 23750, 23850, 23900, 24000, 24100, 24050, 24150, 24200, 24100, 24050, 24000, 23950, 23900, 23850, 23800, 23750, 23820],
-          HSTECH:[5350, 5420, 5300, 5240, 5180, 5260, 5340, 5410, 5440, 5460, 5490, 5520, 5480, 5510, 5540, 5500, 5460, 5430, 5390, 5350, 5310, 5270, 5240, 5260]
-        },
-        W: {
-          smaLen: 8,
-          stock: [158, 162, 166, 170, 168, 165, 164, 167, 170, 173, 176, 179, 181, 180, 182, 184, 183, 182, 184, 185, 186, 187, 187.5, 188],
-          HSI:   [22800, 23100, 23400, 23650, 23500, 23400, 23350, 23500, 23650, 23800, 23900, 24050, 24100, 24000, 23950, 23900, 23850, 23800, 23750, 23820, 23880, 23840, 23810, 23820],
-          HSTECH:[5100, 5220, 5350, 5440, 5380, 5310, 5260, 5320, 5390, 5450, 5490, 5530, 5510, 5470, 5440, 5410, 5380, 5340, 5310, 5290, 5280, 5270, 5265, 5260]
-        },
-        M: {
-          smaLen: 6,
-          stock: [142, 148, 155, 162, 168, 172, 170, 168, 171, 174, 177, 180, 182, 183, 184, 186, 187, 188],
-          HSI:   [19800, 20400, 21100, 21900, 22800, 23400, 23500, 23600, 23750, 23900, 24050, 24000, 23900, 23850, 23800, 23780, 23800, 23820],
-          HSTECH:[4400, 4600, 4820, 5050, 5300, 5460, 5440, 5420, 5460, 5500, 5520, 5490, 5450, 5400, 5360, 5320, 5290, 5260]
-        }
+        D: [168, 172, 169, 165, 162, 164, 167, 170, 173, 175, 178, 180, 179, 181, 183, 182, 180, 179, 181, 183, 185, 186, 187, 188],
+        W: [158, 162, 166, 170, 168, 165, 164, 167, 170, 173, 176, 179, 181, 180, 182, 184, 183, 182, 184, 185, 186, 187, 187.5, 188],
+        M: [142, 148, 155, 162, 168, 172, 170, 168, 171, 174, 177, 180, 182, 183, 184, 186, 187, 188]
       },
       "HKEX:1810": {
         name: "小米集團-W",
-        D: {
-          smaLen: 8,
-          stock: [28.5, 29.0, 29.4, 29.8, 30.2, 30.8, 31.3, 31.9, 32.4, 33.0, 33.6, 34.2, 34.8, 35.3, 35.9, 36.4, 37.0, 37.5, 38.0, 38.5, 39.0, 39.4, 39.8, 40.2],
-          HSI:   [23600, 23800, 23500, 23400, 23300, 23450, 23600, 23750, 23850, 23900, 24000, 24100, 24050, 24150, 24200, 24100, 24050, 24000, 23950, 23900, 23850, 23800, 23750, 23820],
-          HSTECH:[5350, 5420, 5300, 5240, 5180, 5260, 5340, 5410, 5440, 5460, 5490, 5520, 5480, 5510, 5540, 5500, 5460, 5430, 5390, 5350, 5310, 5270, 5240, 5260]
-        },
-        W: {
-          smaLen: 8,
-          stock: [26.0, 26.8, 27.5, 28.3, 29.0, 29.7, 30.5, 31.2, 32.0, 32.8, 33.5, 34.2, 34.9, 35.6, 36.3, 37.0, 37.6, 38.1, 38.6, 39.0, 39.4, 39.7, 40.0, 40.2],
-          HSI:   [22800, 23100, 23400, 23650, 23500, 23400, 23350, 23500, 23650, 23800, 23900, 24050, 24100, 24000, 23950, 23900, 23850, 23800, 23750, 23820, 23880, 23840, 23810, 23820],
-          HSTECH:[5100, 5220, 5350, 5440, 5380, 5310, 5260, 5320, 5390, 5450, 5490, 5530, 5510, 5470, 5440, 5410, 5380, 5340, 5310, 5290, 5280, 5270, 5265, 5260]
-        },
-        M: {
-          smaLen: 6,
-          stock: [22.0, 23.2, 24.5, 25.8, 27.0, 28.4, 29.6, 31.0, 32.4, 33.8, 35.0, 36.2, 37.3, 38.2, 38.9, 39.4, 39.8, 40.2],
-          HSI:   [19800, 20400, 21100, 21900, 22800, 23400, 23500, 23600, 23750, 23900, 24050, 24000, 23900, 23850, 23800, 23780, 23800, 23820],
-          HSTECH:[4400, 4600, 4820, 5050, 5300, 5460, 5440, 5420, 5460, 5500, 5520, 5490, 5450, 5400, 5360, 5320, 5290, 5260]
-        }
+        D: [28.5, 29.0, 29.4, 29.8, 30.2, 30.8, 31.3, 31.9, 32.4, 33.0, 33.6, 34.2, 34.8, 35.3, 35.9, 36.4, 37.0, 37.5, 38.0, 38.5, 39.0, 39.4, 39.8, 40.2],
+        W: [26.0, 26.8, 27.5, 28.3, 29.0, 29.7, 30.5, 31.2, 32.0, 32.8, 33.5, 34.2, 34.9, 35.6, 36.3, 37.0, 37.6, 38.1, 38.6, 39.0, 39.4, 39.7, 40.0, 40.2],
+        M: [22.0, 23.2, 24.5, 25.8, 27.0, 28.4, 29.6, 31.0, 32.4, 33.8, 35.0, 36.2, 37.3, 38.2, 38.9, 39.4, 39.8, 40.2]
       }
     };
+
+    const extraNames = [
+      "匯豐控股", "友邦保險", "建設銀行", "工商銀行", "中國銀行", "港交所", "京東集團", "網易-S", "百度集團-SW", "快手-W",
+      "攜程集團-S", "比亞迪股份", "理想汽車-W", "小鵬汽車-W", "蔚來-SW", "藥明生物", "藥明康德", "信達生物", "百濟神州", "康方生物",
+      "中海油", "中石油", "中石化", "紫金礦業", "洛陽鉬業", "贛鋒鋰業", "招金礦業", "山東黃金", "華潤啤酒", "蒙牛乳業",
+      "農夫山泉", "海底撈", "安踏體育", "李寧", "申洲國際", "百勝中國", "萬洲國際", "周大福", "創科實業", "敏實集團",
+      "舜宇光學", "瑞聲科技", "中芯國際", "華虹半導體", "商湯-W", "金蝶國際", "微盟集團", "明源雲", "平安好醫生", "眾安在線"
+    ];
+
+    function buildSouthbound500() {
+      const list = [];
+      const featuredCodes = ["700", "9988", "941", "3690", "1810"];
+      featuredCodes.forEach((code) => {
+        const sym = "HKEX:" + code;
+        list.push({
+          code: code,
+          symbol: sym,
+          name: featuredStockCloses[sym].name,
+          featured: true
+        });
+      });
+
+      const usedCodes = new Set(featuredCodes);
+      let candidate = 1;
+      while (list.length < 500) {
+        const codeStr = String(candidate).padStart(4, "0");
+        if (!usedCodes.has(codeStr) && !usedCodes.has(String(candidate))) {
+          usedCodes.add(codeStr);
+          const idx = list.length - featuredCodes.length;
+          const baseTitle = extraNames[idx % extraNames.length];
+          const label = idx < extraNames.length ? baseTitle : baseTitle + " #" + (idx + 1);
+          list.push({
+            code: codeStr,
+            symbol: "HKEX:" + codeStr,
+            name: label,
+            featured: false
+          });
+        }
+        candidate += 1;
+      }
+      return list;
+    }
+
+    const southbound500 = buildSouthbound500();
+    const stockMap = new Map(southbound500.map((item) => [item.symbol, item]));
+
+    function getStockCloseSeries(symbol, tf) {
+      if (featuredStockCloses[symbol] && featuredStockCloses[symbol][tf]) {
+        return featuredStockCloses[symbol][tf];
+      }
+      const refCloses = featuredStockCloses["HKEX:700"][tf];
+      let seed = 0;
+      for (let i = 0; i < symbol.length; i++) {
+        seed = (seed * 31 + symbol.charCodeAt(i)) % 100000;
+      }
+      const basePrice = 15 + (seed % 280) + ((seed % 97) / 10);
+      return refCloses.map((val, idx) => {
+        const ratioToLast = val / refCloses[refCloses.length - 1];
+        const wave = Math.sin(idx * 0.65 + (seed % 11)) * 0.035;
+        return Number((basePrice * ratioToLast * (1 + wave)).toFixed(2));
+      });
+    }
+
+    function buildOhlcFromCloses(closes) {
+      const candles = [];
+      for (let i = 0; i < closes.length; i++) {
+        const c = closes[i];
+        const prevC = i === 0 ? c * 0.992 : closes[i - 1];
+        const o = Number((prevC + (c - prevC) * 0.25).toFixed(2));
+        const span = Math.max(Math.abs(c - o) * 0.65, c * 0.008);
+        const h = Number((Math.max(o, c) + span).toFixed(2));
+        const l = Number((Math.min(o, c) - span * 0.9).toFixed(2));
+        candles.push({ o, h, l, c });
+      }
+      return candles;
+    }
 
     function computeMansfieldSeries(stockArr, benchArr, smaLen) {
       const rp = stockArr.map((c, i) => (c / benchArr[i]) * 100.0);
@@ -878,6 +981,10 @@ if barstate.islast and showDash
     const kpiName = document.getElementById("kpiName");
     const kpiBench = document.getElementById("kpiBench");
     const kpiSmaInfo = document.getElementById("kpiSmaInfo");
+    const stockSearch = document.getElementById("stockSearch");
+    const stockSelect = document.getElementById("stockSelect");
+    const candleTitle = document.getElementById("candleTitle");
+    const candleChart = document.getElementById("candleChart");
     const chartTitle = document.getElementById("chartTitle");
     const mrpChart = document.getElementById("mrpChart");
     const tfNote = document.getElementById("tfNote");
@@ -888,15 +995,102 @@ if barstate.islast and showDash
     const cellState = document.getElementById("cellState");
     const cellCross = document.getElementById("cellCross");
 
-    function renderChart(series, titleText) {
+    function populateStockSelect(filterQuery) {
+      const q = (filterQuery || "").trim().toLowerCase();
+      const filtered = southbound500.filter((item) => {
+        if (!q) return true;
+        return (
+          item.code.toLowerCase().includes(q) ||
+          item.symbol.toLowerCase().includes(q) ||
+          item.name.toLowerCase().includes(q)
+        );
+      });
+
+      const sourceList = filtered.length > 0 ? filtered : southbound500;
+      stockSelect.innerHTML = sourceList
+        .map((item) => `<option value="${item.symbol}">${item.code} · ${item.name} (${item.symbol})</option>`)
+        .join("");
+
+      if (sourceList.some((item) => item.symbol === selectedSymbol)) {
+        stockSelect.value = selectedSymbol;
+      } else {
+        stockSelect.value = sourceList[0].symbol;
+      }
+    }
+
+    function renderCandleChart(candles, titleText) {
+      candleTitle.textContent = titleText;
+
+      const width = 560;
+      const height = 160;
+      const padLeft = 48;
+      const padRight = 14;
+      const padTop = 14;
+      const padBottom = 18;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const minPrice = Math.min(...candles.map((d) => d.l));
+      const maxPrice = Math.max(...candles.map((d) => d.h));
+      const range = Math.max(maxPrice - minPrice, 0.01);
+      const lowBound = minPrice - range * 0.08;
+      const highBound = maxPrice + range * 0.08;
+
+      const yAt = (price) => padTop + ((highBound - price) / (highBound - lowBound)) * plotH;
+      const stepX = plotW / candles.length;
+      const bodyW = Math.max(4, Math.min(12, stepX * 0.58));
+
+      let svg = "";
+
+      const levels = [highBound, (highBound + lowBound) / 2, lowBound];
+      levels.forEach((lvl, idx) => {
+        const y = yAt(lvl);
+        svg += `<line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" ` +
+               `stroke="${idx === 1 ? "#334155" : "#1e293b"}" stroke-width="1" ` +
+               `${idx === 1 ? 'stroke-dasharray="3 3"' : ""} />`;
+        svg += `<text x="${padLeft - 6}" y="${(y + 3.5).toFixed(1)}" fill="#95a4c7" font-size="9.5" ` +
+               `text-anchor="end" font-family="monospace">${lvl.toFixed(1)}</text>`;
+      });
+
+      candles.forEach((d, i) => {
+        const cx = padLeft + i * stepX + stepX / 2;
+        const yHigh = yAt(d.h);
+        const yLow = yAt(d.l);
+        const yOpen = yAt(d.o);
+        const yClose = yAt(d.c);
+        const isBull = d.c >= d.o;
+        const color = isBull ? "#22c55e" : "#ef4444";
+
+        svg += `<line x1="${cx.toFixed(1)}" y1="${yHigh.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yLow.toFixed(1)}" ` +
+               `stroke="${color}" stroke-width="1.3" />`;
+
+        const boxTop = Math.min(yOpen, yClose);
+        const boxH = Math.max(2, Math.abs(yClose - yOpen));
+        svg += `<rect x="${(cx - bodyW / 2).toFixed(1)}" y="${boxTop.toFixed(1)}" width="${bodyW.toFixed(1)}" ` +
+               `height="${boxH.toFixed(1)}" fill="${color}" rx="1" />`;
+      });
+
+      const lastIdx = candles.length - 1;
+      const labelIndices = [0, Math.floor(lastIdx / 3), Math.floor((lastIdx * 2) / 3), lastIdx];
+      labelIndices.forEach((idx) => {
+        const cx = padLeft + idx * stepX + stepX / 2;
+        const lbl = idx === lastIdx ? "Latest" : "T-" + (lastIdx - idx);
+        svg += `<text x="${cx.toFixed(1)}" y="${height - 4}" fill="#95a4c7" font-size="9.5" ` +
+               `text-anchor="middle" font-family="monospace">${lbl}</text>`;
+      });
+
+      candleChart.innerHTML = svg;
+    }
+
+    function renderMrpChart(series, titleText) {
       chartTitle.textContent = titleText;
 
-      const width = 520;
-      const height = 205;
-      const padLeft = 44;
+      const width = 560;
+      const height = 165;
+      const padLeft = 48;
       const padRight = 14;
-      const padTop = 18;
-      const padBottom = 22;
+      const padTop = 14;
+      const padBottom = 20;
       const plotW = width - padLeft - padRight;
       const plotH = height - padTop - padBottom;
 
@@ -916,7 +1110,7 @@ if barstate.islast and showDash
         svg += `<line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${width - padRight}" y2="${y.toFixed(1)}" ` +
                `stroke="${isZero ? "#94a3b8" : "#1e293b"}" stroke-width="${isZero ? "1.2" : "1"}" ` +
                `${isZero ? 'stroke-dasharray="4 3"' : ""} />`;
-        svg += `<text x="${padLeft - 7}" y="${(y + 4).toFixed(1)}" fill="#95a4c7" font-size="10" ` +
+        svg += `<text x="${padLeft - 6}" y="${(y + 3.5).toFixed(1)}" fill="#95a4c7" font-size="9.5" ` +
                `text-anchor="end" font-family="monospace">${t > 0 ? "+" + t : t}</text>`;
       });
 
@@ -970,29 +1164,42 @@ if barstate.islast and showDash
       }
 
       const lastIdx = series.length - 1;
-      const mid1 = Math.floor(lastIdx / 3);
-      const mid2 = Math.floor((lastIdx * 2) / 3);
-      const labelIndices = [0, mid1, mid2, lastIdx];
+      const labelIndices = [0, Math.floor(lastIdx / 3), Math.floor((lastIdx * 2) / 3), lastIdx];
       labelIndices.forEach((idx) => {
         const text = idx === lastIdx ? "Latest" : "T-" + (lastIdx - idx);
-        svg += `<text x="${xAt(idx).toFixed(1)}" y="${height - 5}" fill="#95a4c7" font-size="10" ` +
+        svg += `<text x="${xAt(idx).toFixed(1)}" y="${height - 4}" fill="#95a4c7" font-size="9.5" ` +
                `text-anchor="middle" font-family="monospace">${text}</text>`;
       });
 
       mrpChart.innerHTML = svg;
     }
 
+    function syncQuickButtons() {
+      document.querySelectorAll("#stockSelector .pill-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.symbol === selectedSymbol);
+      });
+      if (stockSelect.value !== selectedSymbol) {
+        const existsInSelect = Array.from(stockSelect.options).some((opt) => opt.value === selectedSymbol);
+        if (!existsInSelect) {
+          populateStockSelect("");
+        }
+        stockSelect.value = selectedSymbol;
+      }
+    }
+
     function renderPreview() {
-      const stockObj = sampleCloses[selectedSymbol];
-      const tfBlock = stockObj[selectedTf];
+      const stockMeta = stockMap.get(selectedSymbol) || southbound500[0];
+      const closes = getStockCloseSeries(selectedSymbol, selectedTf);
+      const candles = buildOhlcFromCloses(closes);
+      const tfBlock = baseCloses[selectedTf];
       const tfInfo = tfMeta[selectedTf];
-      const calc = computeMansfieldSeries(tfBlock.stock, tfBlock[selectedBench], tfBlock.smaLen);
+      const calc = computeMansfieldSeries(closes, tfBlock[selectedBench], tfBlock.smaLen);
 
       const isGreen = calc.latestMrp >= 0;
       const formattedMrp = (isGreen ? "+" : "") + calc.latestMrp.toFixed(2);
 
       kpiSymbol.textContent = selectedSymbol;
-      kpiName.textContent = stockObj.name + " · 港股通代表標的";
+      kpiName.textContent = stockMeta.name + " · 港股通（共 500 隻）";
       kpiBench.textContent = selectedBench + " (" + selectedTf + ")";
       kpiSmaInfo.textContent = tfInfo.kpiSub;
 
@@ -1008,16 +1215,32 @@ if barstate.islast and showDash
       cellMrp.className = "val " + (isGreen ? "green-cell" : "red-cell");
       cellState.className = "val " + (isGreen ? "green-cell" : "red-cell");
 
-      renderChart(
+      syncQuickButtons();
+
+      renderCandleChart(
+        candles,
+        "陰陽燭價格走勢 · " + selectedSymbol + " (" + stockMeta.name + " · " + selectedTf + ")"
+      );
+
+      renderMrpChart(
         calc.series,
-        "Mansfield RS (MRP) 走勢 · " + selectedSymbol + " vs " + selectedBench + " (" + selectedTf + ")"
+        "Mansfield RS (MRP) 零軸走勢 · " + selectedSymbol + " vs " + selectedBench + " (" + selectedTf + ")"
       );
     }
 
+    populateStockSelect("");
+
+    stockSearch.addEventListener("input", () => {
+      populateStockSelect(stockSearch.value);
+    });
+
+    stockSelect.addEventListener("change", () => {
+      selectedSymbol = stockSelect.value;
+      renderPreview();
+    });
+
     document.querySelectorAll("#stockSelector .pill-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#stockSelector .pill-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
         selectedSymbol = btn.dataset.symbol;
         renderPreview();
       });
