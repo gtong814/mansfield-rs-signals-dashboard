@@ -1,0 +1,107 @@
+name: Repository & Pine Script Checks
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required files exist
+        run: |
+          set -euo pipefail
+          for f in README.md LICENSE index.html indicators/mansfield_rs_signals_dashboard.pine; do
+            if [ ! -f "$f" ]; then
+              echo "Missing required file: $f" >&2
+              exit 1
+            fi
+          done
+          echo "All required files exist."
+
+      - name: Check trailing whitespace and UTF-8 encoding
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          targets = [
+              Path("README.md"),
+              Path("LICENSE"),
+              Path("index.html"),
+              Path("indicators/mansfield_rs_signals_dashboard.pine"),
+          ]
+
+          errors = []
+          for path in targets:
+              raw = path.read_bytes()
+              try:
+                  text = raw.decode("utf-8")
+              except UnicodeDecodeError as exc:
+                  errors.append(f"{path}: invalid UTF-8 ({exc})")
+                  continue
+
+              for idx, line in enumerate(text.splitlines(), start=1):
+                  if line != line.rstrip(" \t"):
+                      errors.append(f"{path}:{idx}: trailing whitespace")
+
+          if errors:
+              print("\n".join(errors))
+              raise SystemExit(1)
+
+          print("Encoding and whitespace checks passed.")
+          PY
+
+      - name: Validate Pine Script v6 indicator structure
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          pine_path = Path("indicators/mansfield_rs_signals_dashboard.pine")
+          content = pine_path.read_text(encoding="utf-8")
+
+          required_snippets = [
+              "//@version=6",
+              "indicator(",
+              "request.security(",
+              "ta.crossover(mrp, 0.0)",
+              "ta.crossunder(mrp, 0.0)",
+              "alertcondition(",
+              "table.new(",
+          ]
+
+          missing = [s for s in required_snippets if s not in content]
+          if missing:
+              print("Missing expected Pine Script v6 elements:")
+              for item in missing:
+                  print(f"  - {item}")
+              raise SystemExit(1)
+
+          print("Pine Script v6 structural checks passed.")
+          PY
+
+      - name: Validate index.html basic structure
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          html_path = Path("index.html")
+          html = html_path.read_text(encoding="utf-8")
+
+          if not re.search(r"<!DOCTYPE\s+html>", html, re.IGNORECASE):
+              raise SystemExit("index.html missing <!DOCTYPE html>")
+          if "<html" not in html.lower() or "</html>" not in html.lower():
+              raise SystemExit("index.html missing <html> or </html> tag")
+          if "<pre id=\"pineCode\">" not in html:
+              raise SystemExit("index.html missing #pineCode container")
+
+          print("index.html structure check passed.")
+          PY
