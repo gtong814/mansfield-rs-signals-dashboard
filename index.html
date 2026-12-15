@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 港股通互動預覽)</title>
+  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 港股通多週期互動預覽)</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -175,10 +175,20 @@
       color: #e0f2fe;
     }
 
+    .tf-note-box {
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 0.55rem 0.8rem;
+      font-size: 0.82rem;
+      color: var(--text);
+      margin: 0.65rem 0;
+    }
+
     .preview-caption {
       font-size: 0.82rem;
       color: var(--muted);
-      margin: 0.55rem 0 0.75rem;
+      margin: 0.5rem 0 0.75rem;
     }
 
     .dash-preview {
@@ -312,6 +322,17 @@
       margin: 0.55rem 0;
     }
 
+    .tf-guide-list {
+      margin: 0.75rem 0 0;
+      padding-left: 1.15rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .tf-guide-list li {
+      margin-bottom: 0.35rem;
+    }
+
     footer {
       margin-top: 3rem;
       padding-top: 1.25rem;
@@ -328,7 +349,7 @@
       <h1>Mansfield RS + Signals + Dashboard</h1>
       <p class="subtitle">
         以港股通代表標的（如 <code>HKEX:700</code>、<code>HKEX:9988</code>、<code>HKEX:941</code>）對照基準指數（<code>HSI</code> 或 <code>HSTECH</code>），
-        搭配零軸交叉訊號、警報條件與右上角即時資訊儀表板。
+        支援 <code>D</code> / <code>W</code> / <code>M</code> 多時間週期切換、零軸交叉警報與右上角即時儀表板。
       </p>
     </header>
 
@@ -339,9 +360,9 @@
         <div class="kpi-sub" id="kpiName">騰訊控股 · 可於下方切換標的</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">基準指數</div>
+        <div class="kpi-label">基準與週期</div>
         <div class="kpi-value" id="kpiBench">HSI (W)</div>
-        <div class="kpi-sub">支援 HSI / HSTECH 與 D、W、M</div>
+        <div class="kpi-sub" id="kpiSmaInfo">對應均線：SMA(52) · 約 1 年週線</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">跑贏基準狀態</div>
@@ -359,10 +380,10 @@
       <h2>港股通 Dashboard 互動預覽與計算邏輯</h2>
       <div class="two-col">
         <div class="card">
-          <h3>圖表儀表板模擬預覽</h3>
+          <h3>圖表儀表板模擬預覽（靜態示範數據）</h3>
 
           <div class="control-group">
-            <span class="control-label">選擇港股通股票（Chart Symbol）</span>
+            <span class="control-label">1. 選擇港股通股票（Chart Symbol）</span>
             <div class="pill-row" id="stockSelector">
               <button type="button" class="pill-btn active" data-symbol="HKEX:700">700 騰訊</button>
               <button type="button" class="pill-btn" data-symbol="HKEX:9988">9988 阿里</button>
@@ -373,15 +394,28 @@
           </div>
 
           <div class="control-group">
-            <span class="control-label">選擇基準指數（Benchmark Symbol）</span>
+            <span class="control-label">2. 選擇基準指數（Benchmark Symbol）</span>
             <div class="pill-row" id="benchSelector">
               <button type="button" class="pill-btn active" data-bench="HSI">HSI 恒生指數</button>
               <button type="button" class="pill-btn" data-bench="HSTECH">HSTECH 恒生科技指數</button>
             </div>
           </div>
 
+          <div class="control-group">
+            <span class="control-label">3. 選擇時間週期（Resolution）</span>
+            <div class="pill-row" id="tfSelector">
+              <button type="button" class="pill-btn" data-tf="D">D 日線</button>
+              <button type="button" class="pill-btn active" data-tf="W">W 週線</button>
+              <button type="button" class="pill-btn" data-tf="M">M 月線</button>
+            </div>
+          </div>
+
+          <div class="tf-note-box" id="tfNote">
+            <strong>W 週線（預設 SMA 52）：</strong>標準 Mansfield RS 週期，約涵蓋 1 年（52 週）交易表現，適合判斷中長線強弱轉換。
+          </div>
+
           <p class="preview-caption" id="previewNote">
-            示範數據：HKEX:700 相對 HSI（週線 W、52 週均線）的 Dashboard 顯示效果。
+            示範數據：HKEX:700（騰訊控股）相對 HSI（W 週線、SMA 52）的 Dashboard 顯示效果。
           </p>
 
           <table class="dash-preview">
@@ -401,7 +435,7 @@
                 <td class="val green-cell" id="cellMrp">+3.85</td>
               </tr>
               <tr>
-                <td class="metric">SMA(52)</td>
+                <td class="metric" id="cellSmaLabel">SMA(52)</td>
                 <td class="val" id="cellSma">101.60</td>
               </tr>
               <tr>
@@ -410,21 +444,26 @@
               </tr>
               <tr>
                 <td class="metric">Last Cross</td>
-                <td class="val" id="cellCross">Red -&gt; Green (4 bars)</td>
+                <td class="val" id="cellCross">Above 0 (4 bars)</td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <div class="card">
-          <h3>核心公式與港股通設定重點</h3>
+          <h3>核心公式與 D / W / M 均線週期建議</h3>
           <div class="formula-block">RP = (close / benchClose) * 100.0</div>
           <div class="formula-block">rpSma = ta.sma(rp, smaLen)</div>
           <div class="formula-block">mrp = ((rp / rpSma) - 1.0) * (mult100 ? 100.0 : 10.0)</div>
           <p class="subtitle">
-            <strong>港股通實務：</strong>將 <code>Benchmark Symbol</code> 設為 <code>HSI</code>（大盤基準）或
-            <code>HSTECH</code>（科技成長基準），並保留 <code>Fill Gaps = true</code> 以避免不同交易日曆產生序列缺口。
+            <strong>不同時間週期下的 <code>SMA Length</code> 常用對應：</strong>
           </p>
+          <ul class="tf-guide-list">
+            <li><strong>D（日線）：</strong>通常搭配 <code>200</code> 或 <code>250</code>（約 1 年交易日），若做中期波段也可調整為 <code>50</code> 或 <code>60</code>。</li>
+            <li><strong>W（週線）：</strong>指標預設 <code>52</code>（約 1 年 52 週），為 Stan Weinstein 與 Mansfield RS 最常見的標準設定。</li>
+            <li><strong>M（月線）：</strong>通常搭配 <code>12</code>（約 1 年 12 個月）或 <code>24</code>，用於觀察跨年度產業與龍頭輪動。</li>
+            <li><strong>跨市場提醒：</strong>若基準改用美股指數（如 <code>SP:SPX</code>），建議保持 <code>Fill Gaps = true</code> 以平滑兩地休市差異。</li>
+          </ul>
         </div>
       </div>
     </section>
@@ -448,12 +487,12 @@
           <tr>
             <td><code>Resolution</code></td>
             <td><code>W</code></td>
-            <td>支援 <code>D</code>、<code>W</code>、<code>M</code>；週線 <code>W</code> 搭配 <code>52</code> 適合中長線強弱趨勢。</td>
+            <td>支援 <code>D</code>、<code>W</code>、<code>M</code>；切換週期時建議同步將 <code>SMA Length</code> 調整為對應年度均線長度。</td>
           </tr>
           <tr>
             <td><code>SMA Length</code></td>
             <td><code>52</code></td>
-            <td>相對強弱比值（RP）的移動平均週期，最小值為 <code>1</code>。</td>
+            <td>相對強弱比值（RP）的移動平均週期，最小值為 <code>1</code>（日線常用 200/250、週線 52、月線 12）。</td>
           </tr>
           <tr>
             <td><code>alertcondition</code></td>
@@ -587,63 +626,132 @@ if barstate.islast and showDash
   </div>
 
   <script>
+    const tfMeta = {
+      D: {
+        smaLen: 200,
+        shortLabel: "D 日線",
+        kpiSub: "對應均線：SMA(200) · 約 1 年交易日",
+        note: "<strong>D 日線（建議 SMA 200 / 250）：</strong>反映約 1 個交易年的日線相對強弱，訊號頻率較週線高，適合波段與趨勢啟動追蹤。"
+      },
+      W: {
+        smaLen: 52,
+        shortLabel: "W 週線",
+        kpiSub: "對應均線：SMA(52) · 約 1 年週線",
+        note: "<strong>W 週線（預設 SMA 52）：</strong>標準 Mansfield RS 週期，約涵蓋 1 年（52 週）交易表現，適合判斷中長線強弱轉換。"
+      },
+      M: {
+        smaLen: 12,
+        shortLabel: "M 月線",
+        kpiSub: "對應均線：SMA(12) · 約 1 年月線",
+        note: "<strong>M 月線（建議 SMA 12）：</strong>涵蓋 12 個月移動平均，過濾短期雜訊，適合觀察跨年度大波段與類股輪動。"
+      }
+    };
+
     const sampleData = {
       "HKEX:700": {
         name: "騰訊控股",
-        HSI: { mrp: 3.85, sma: "101.60", lastCross: "Above 0 (4 bars)" },
-        HSTECH: { mrp: 1.42, sma: "98.25", lastCross: "Red -> Green (1 bars)" }
+        HSI: {
+          D: { mrp: 2.14, sma: "102.30", lastCross: "Above 0 (18 bars)" },
+          W: { mrp: 3.85, sma: "101.60", lastCross: "Above 0 (4 bars)" },
+          M: { mrp: 5.10, sma: "99.80", lastCross: "Above 0 (2 bars)" }
+        },
+        HSTECH: {
+          D: { mrp: 0.95, sma: "98.70", lastCross: "Red -> Green (2 bars)" },
+          W: { mrp: 1.42, sma: "98.25", lastCross: "Red -> Green (1 bars)" },
+          M: { mrp: 2.60, sma: "96.90", lastCross: "Above 0 (3 bars)" }
+        }
       },
       "HKEX:9988": {
         name: "阿里巴巴-W",
-        HSI: { mrp: -2.18, sma: "44.80", lastCross: "Below 0 (3 bars)" },
-        HSTECH: { mrp: -4.10, sma: "43.15", lastCross: "Green -> Red (2 bars)" }
+        HSI: {
+          D: { mrp: -1.45, sma: "45.10", lastCross: "Below 0 (12 bars)" },
+          W: { mrp: -2.18, sma: "44.80", lastCross: "Below 0 (3 bars)" },
+          M: { mrp: -3.05, sma: "44.10", lastCross: "Below 0 (1 bars)" }
+        },
+        HSTECH: {
+          D: { mrp: -2.90, sma: "43.55", lastCross: "Green -> Red (5 bars)" },
+          W: { mrp: -4.10, sma: "43.15", lastCross: "Green -> Red (2 bars)" },
+          M: { mrp: -4.85, sma: "42.60", lastCross: "Below 0 (2 bars)" }
+        }
       },
       "HKEX:941": {
         name: "中國移動",
-        HSI: { mrp: 5.64, sma: "37.90", lastCross: "Above 0 (11 bars)" },
-        HSTECH: { mrp: 8.92, sma: "36.40", lastCross: "Above 0 (14 bars)" }
+        HSI: {
+          D: { mrp: 4.30, sma: "38.20", lastCross: "Above 0 (45 bars)" },
+          W: { mrp: 5.64, sma: "37.90", lastCross: "Above 0 (11 bars)" },
+          M: { mrp: 7.40, sma: "36.85", lastCross: "Above 0 (5 bars)" }
+        },
+        HSTECH: {
+          D: { mrp: 6.75, sma: "36.90", lastCross: "Above 0 (60 bars)" },
+          W: { mrp: 8.92, sma: "36.40", lastCross: "Above 0 (14 bars)" },
+          M: { mrp: 11.20, sma: "35.10", lastCross: "Above 0 (6 bars)" }
+        }
       },
       "HKEX:3690": {
         name: "美團-W",
-        HSI: { mrp: 2.05, sma: "68.30", lastCross: "Red -> Green (0 bars)" },
-        HSTECH: { mrp: -0.76, sma: "66.10", lastCross: "Green -> Red (0 bars)" }
+        HSI: {
+          D: { mrp: 1.62, sma: "68.95", lastCross: "Red -> Green (1 bars)" },
+          W: { mrp: 2.05, sma: "68.30", lastCross: "Red -> Green (0 bars)" },
+          M: { mrp: -0.42, sma: "67.40", lastCross: "Below 0 (2 bars)" }
+        },
+        HSTECH: {
+          D: { mrp: -0.38, sma: "66.40", lastCross: "Green -> Red (3 bars)" },
+          W: { mrp: -0.76, sma: "66.10", lastCross: "Green -> Red (0 bars)" },
+          M: { mrp: -1.95, sma: "65.20", lastCross: "Below 0 (3 bars)" }
+        }
       },
       "HKEX:1810": {
         name: "小米集團-W",
-        HSI: { mrp: 7.30, sma: "14.55", lastCross: "Above 0 (9 bars)" },
-        HSTECH: { mrp: 4.88, sma: "14.02", lastCross: "Above 0 (6 bars)" }
+        HSI: {
+          D: { mrp: 5.80, sma: "14.80", lastCross: "Above 0 (38 bars)" },
+          W: { mrp: 7.30, sma: "14.55", lastCross: "Above 0 (9 bars)" },
+          M: { mrp: 9.45, sma: "13.90", lastCross: "Above 0 (4 bars)" }
+        },
+        HSTECH: {
+          D: { mrp: 3.40, sma: "14.20", lastCross: "Above 0 (27 bars)" },
+          W: { mrp: 4.88, sma: "14.02", lastCross: "Above 0 (6 bars)" },
+          M: { mrp: 6.15, sma: "13.50", lastCross: "Above 0 (3 bars)" }
+        }
       }
     };
 
     let selectedSymbol = "HKEX:700";
     let selectedBench = "HSI";
+    let selectedTf = "W";
 
     const kpiSymbol = document.getElementById("kpiSymbol");
     const kpiName = document.getElementById("kpiName");
     const kpiBench = document.getElementById("kpiBench");
+    const kpiSmaInfo = document.getElementById("kpiSmaInfo");
+    const tfNote = document.getElementById("tfNote");
     const previewNote = document.getElementById("previewNote");
     const cellBench = document.getElementById("cellBench");
     const cellMrp = document.getElementById("cellMrp");
+    const cellSmaLabel = document.getElementById("cellSmaLabel");
     const cellSma = document.getElementById("cellSma");
     const cellState = document.getElementById("cellState");
     const cellCross = document.getElementById("cellCross");
 
     function renderPreview() {
       const stock = sampleData[selectedSymbol];
-      const metrics = stock[selectedBench];
+      const tfInfo = tfMeta[selectedTf];
+      const metrics = stock[selectedBench][selectedTf];
       const isGreen = metrics.mrp >= 0;
       const formattedMrp = (isGreen ? "+" : "") + metrics.mrp.toFixed(2);
 
       kpiSymbol.textContent = selectedSymbol;
       kpiName.textContent = stock.name + " · 港股通代表標的";
-      kpiBench.textContent = selectedBench + " (W)";
+      kpiBench.textContent = selectedBench + " (" + selectedTf + ")";
+      kpiSmaInfo.textContent = tfInfo.kpiSub;
 
+      tfNote.innerHTML = tfInfo.note;
       previewNote.textContent =
         "示範數據：" + selectedSymbol + "（" + stock.name + "）相對 " +
-        selectedBench + "（週線 W、52 週均線）的 Dashboard 顯示效果。";
+        selectedBench + "（" + tfInfo.shortLabel + "、SMA " + tfInfo.smaLen + "）的 Dashboard 顯示效果。";
 
-      cellBench.textContent = selectedBench + " (W)";
+      cellBench.textContent = selectedBench + " (" + selectedTf + ")";
       cellMrp.textContent = formattedMrp;
+      cellSmaLabel.textContent = "SMA(" + tfInfo.smaLen + ")";
       cellSma.textContent = metrics.sma;
       cellState.textContent = isGreen ? "GREEN (Outperform)" : "RED (Underperform)";
       cellCross.textContent = metrics.lastCross;
@@ -666,6 +774,15 @@ if barstate.islast and showDash
         document.querySelectorAll("#benchSelector .pill-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         selectedBench = btn.dataset.bench;
+        renderPreview();
+      });
+    });
+
+    document.querySelectorAll("#tfSelector .pill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#tfSelector .pill-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedTf = btn.dataset.tf;
         renderPreview();
       });
     });
