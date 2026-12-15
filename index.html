@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 港股通真實代號對照)</title>
+  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 港股通雙狀態總數與各 10 隻表)</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -1092,7 +1092,6 @@ if barstate.islast and showDash
       }
     };
 
-    // Verified HKEX stock codes & names (no synthetic #number labels)
     const verifiedHkStocks = [
       { code: "00700", name: "騰訊控股", basePrice: 347.2, drift: -0.055 },
       { code: "09988", name: "阿里巴巴-W", basePrice: 84.4, drift: -0.042 },
@@ -1179,21 +1178,22 @@ if barstate.islast and showDash
         return featuredStockCloses[symbol][tf];
       }
       const meta = stockMap.get(symbol) || stockCatalog[0];
-      const refCloses = featuredStockCloses["HKEX:00700"][tf];
-      const len = refCloses.length;
-      const lastRef = refCloses[len - 1];
+      const len = baseCloses[tf].HSI.length;
       let seed = 0;
       for (let i = 0; i < symbol.length; i++) {
         seed = (seed * 31 + symbol.charCodeAt(i)) % 100000;
       }
 
-      return refCloses.map((val, idx) => {
+      const series = [];
+      let current = meta.basePrice * (1 - meta.drift * 0.5);
+      for (let idx = 0; idx < len; idx++) {
         const progress = idx / Math.max(1, len - 1);
-        const marketFactor = val / lastRef;
-        const driftFactor = 1 + meta.drift * (progress - 0.5) * 2.0;
-        const wave = Math.sin(idx * 0.65 + (seed % 11)) * 0.022;
-        return Number((meta.basePrice * marketFactor * driftFactor * (1 + wave)).toFixed(2));
-      });
+        const stepTrend = 1 + meta.drift * (progress - 0.5) * 0.16;
+        const cycle = Math.sin(idx * 0.72 + (seed % 13)) * 0.024;
+        current = Math.max(0.5, current * stepTrend * (1 + cycle * 0.25));
+        series.push(Number(current.toFixed(2)));
+      }
+      return series;
     }
 
     function buildOhlcFromCloses(closes) {
