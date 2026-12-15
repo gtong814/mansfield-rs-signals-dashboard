@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 港股通 500 隻走勢與儀表板)</title>
+  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 港股通 500 隻雙狀態股票表)</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -32,7 +32,7 @@
     }
 
     .container {
-      max-width: 1100px;
+      max-width: 1120px;
       margin: 0 auto;
       padding: 2.5rem 1.25rem 4rem;
     }
@@ -63,7 +63,7 @@
     .subtitle {
       margin: 0;
       color: var(--muted);
-      max-width: 760px;
+      max-width: 780px;
     }
 
     .kpi-grid {
@@ -124,15 +124,9 @@
 
     .two-col {
       display: grid;
-      grid-template-columns: minmax(360px, 1.35fr) minmax(280px, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
       gap: 1.25rem;
       align-items: start;
-    }
-
-    @media (max-width: 860px) {
-      .two-col {
-        grid-template-columns: 1fr;
-      }
     }
 
     .card {
@@ -188,7 +182,7 @@
 
     .picker-grid {
       display: grid;
-      grid-template-columns: 140px 1fr;
+      grid-template-columns: 155px 1fr;
       gap: 0.5rem;
       margin-top: 0.5rem;
     }
@@ -355,6 +349,110 @@
       font-weight: 600;
     }
 
+    .table-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .pager-group {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .pager-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pager-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    .pager-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .table-scroll {
+      max-height: 430px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table.state-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    table.state-table th,
+    table.state-table td {
+      padding: 0.48rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    table.state-table th {
+      position: sticky;
+      top: 0;
+      background: #090d1a;
+      color: #fff;
+      font-weight: 600;
+      z-index: 1;
+    }
+
+    table.state-table tbody tr {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    table.state-table tbody tr:hover {
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    table.state-table tbody tr.selected-row {
+      background: rgba(56, 189, 248, 0.18);
+    }
+
+    .badge-green {
+      display: inline-block;
+      background: var(--green-bg);
+      color: #86efac;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      padding: 0.12rem 0.42rem;
+      border-radius: 5px;
+    }
+
+    .badge-red {
+      display: inline-block;
+      background: var(--red-bg);
+      color: #fca5a5;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      padding: 0.12rem 0.42rem;
+      border-radius: 5px;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
     table.ref-table {
       width: 100%;
       border-collapse: collapse;
@@ -466,11 +564,12 @@
 <body>
   <div class="container">
     <header>
-      <span class="badge">TradingView Pine Script v6 · 港股通 500 隻 · 陰陽燭與 MRP 儀表板</span>
+      <span class="badge">TradingView Pine Script v6 · 港股通 500 隻 · 陰陽燭、MRP 與雙狀態股票表</span>
       <h1>Mansfield RS + Signals + Dashboard</h1>
       <p class="subtitle">
         支援港股通 500 檔標的切換與搜尋（如 <code>HKEX:700</code>、<code>HKEX:9988</code>、<code>HKEX:941</code>），
-        同步呈現<strong>陰陽燭價格走勢</strong>與 <strong>Mansfield RS (MRP) 零軸交叉走勢</strong>，並搭配 Dashboard 狀態預覽。
+        同步呈現<strong>陰陽燭價格走勢</strong>、<strong>Mansfield RS (MRP) 零軸走勢</strong>、<strong>Dashboard 預覽</strong>，
+        以及<strong>跑贏／跑輸基準狀態股票表</strong>。
       </p>
     </header>
 
@@ -486,19 +585,19 @@
         <div class="kpi-sub" id="kpiSmaInfo">示範均線：SMA(52) · 陰陽燭＋MRP 同步</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">跑贏基準狀態</div>
-        <div class="kpi-value status-green">MRP &ge; 0.00</div>
+        <div class="kpi-label">跑贏基準狀態（MRP &ge; 0）</div>
+        <div class="kpi-value status-green" id="kpiGreenCount">0 隻</div>
         <div class="kpi-sub">綠色區段＋ ▲ Red -&gt; Green 訊號</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">跑輸基準狀態</div>
-        <div class="kpi-value status-red">MRP &lt; 0.00</div>
+        <div class="kpi-label">跑輸基準狀態（MRP &lt; 0）</div>
+        <div class="kpi-value status-red" id="kpiRedCount">0 隻</div>
         <div class="kpi-sub">紅色區段＋ ▼ Green -&gt; Red 訊號</div>
       </div>
     </div>
 
     <section>
-      <h2>港股通陰陽燭走勢、MRP 儀表板與計算邏輯</h2>
+      <h2>港股通陰陽燭走勢與 MRP 儀表板</h2>
       <div class="two-col">
         <div class="card">
           <h3>互動控制、陰陽燭價格與 MRP 零軸走勢</h3>
@@ -517,7 +616,7 @@
                 type="text"
                 id="stockSearch"
                 class="input-control"
-                placeholder="搜尋代號或名稱 (如 700 / 0941 / 港股通)"
+                placeholder="搜尋代號或名稱 (如 700 / 0941)"
                 aria-label="搜尋港股通股票"
               />
               <select id="stockSelect" class="select-control" aria-label="選擇港股通股票清單"></select>
@@ -566,9 +665,12 @@
           </div>
 
           <p class="preview-caption" id="previewNote">
-            註：本網頁未串接外部即時報價 API，500 隻港股通標的之陰陽燭與 MRP 曲線由內建樣本序列依 Pine Script 相同公式即時算出。
+            註：本網頁未串接外部即時報價 API，500 隻港股通標的之陰陽燭、MRP 曲線與雙狀態股票表由內建樣本序列依 Pine Script 相同公式即時算出。
           </p>
+        </div>
 
+        <div class="card">
+          <h3>Dashboard 狀態預覽</h3>
           <table class="dash-preview">
             <thead>
               <tr>
@@ -600,24 +702,81 @@
             </tbody>
           </table>
         </div>
+      </div>
+    </section>
 
-        <div class="card hidden-section" aria-hidden="true">
-          <h3>核心公式與 D / W / M 均線週期建議</h3>
-          <div class="formula-block">RP = (close / benchClose) * 100.0</div>
-          <div class="formula-block">rpSma = ta.sma(rp, smaLen)</div>
-          <div class="formula-block">mrp = ((rp / rpSma) - 1.0) * (mult100 ? 100.0 : 10.0)</div>
-          <p class="subtitle">
-            <strong>為何網頁預覽與 TradingView 實盤畫面可能不同？</strong>
-          </p>
-          <ul class="tf-guide-list">
-            <li><strong>資料來源差異：</strong>GitHub Pages 靜態網頁使用內建樣本序列展示演算法與 UI 效果；TradingView 則直接讀取交易所即時／歷史復權 K 線。</li>
-            <li><strong>D（日線）參數選擇：</strong>指標預設 <code>smaLen = 52</code>；若在日線圖使用 <code>52</code> 則代表 52 個交易日（約 2.5 個月），若要對齊傳統 1 年期則可改為 <code>200</code> 或 <code>250</code>。</li>
-            <li><strong>W（週線）：</strong>指標預設 <code>52</code> 週（約 1 年），為 Mansfield RS 最標準設定。</li>
-            <li><strong>M（月線）：</strong>通常搭配 <code>12</code> 個月（約 1 年）觀察跨年度產業輪動。</li>
-          </ul>
+    <section>
+      <h2>跑贏基準狀態股票表與跑輸基準狀態股票表（港股通 500 隻）</h2>
+      <div class="two-col">
+        <div class="card">
+          <h3>跑贏基準狀態股票表（GREEN · MRP &ge; 0.00）</h3>
+          <div class="table-toolbar">
+            <span id="greenSummary">共 0 隻 · 點擊列可切換走勢</span>
+            <div class="pager-group">
+              <button type="button" class="pager-btn" id="greenPrev">上一頁</button>
+              <span id="greenPageInfo" class="mono">1/1</span>
+              <button type="button" class="pager-btn" id="greenNext">下一頁</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="state-table">
+              <thead>
+                <tr>
+                  <th>代號</th>
+                  <th>名稱</th>
+                  <th>收盤</th>
+                  <th>MRP</th>
+                  <th>Last Cross</th>
+                </tr>
+              </thead>
+              <tbody id="greenTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>跑輸基準狀態股票表（RED · MRP &lt; 0.00）</h3>
+          <div class="table-toolbar">
+            <span id="redSummary">共 0 隻 · 點擊列可切換走勢</span>
+            <div class="pager-group">
+              <button type="button" class="pager-btn" id="redPrev">上一頁</button>
+              <span id="redPageInfo" class="mono">1/1</span>
+              <button type="button" class="pager-btn" id="redNext">下一頁</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="state-table">
+              <thead>
+                <tr>
+                  <th>代號</th>
+                  <th>名稱</th>
+                  <th>收盤</th>
+                  <th>MRP</th>
+                  <th>Last Cross</th>
+                </tr>
+              </thead>
+              <tbody id="redTableBody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
+
+    <div class="card hidden-section" aria-hidden="true">
+      <h3>核心公式與 D / W / M 均線週期建議</h3>
+      <div class="formula-block">RP = (close / benchClose) * 100.0</div>
+      <div class="formula-block">rpSma = ta.sma(rp, smaLen)</div>
+      <div class="formula-block">mrp = ((rp / rpSma) - 1.0) * (mult100 ? 100.0 : 10.0)</div>
+      <p class="subtitle">
+        <strong>為何網頁預覽與 TradingView 實盤畫面可能不同？</strong>
+      </p>
+      <ul class="tf-guide-list">
+        <li><strong>資料來源差異：</strong>GitHub Pages 靜態網頁使用內建樣本序列展示演算法與 UI 效果；TradingView 則直接讀取交易所即時／歷史復權 K 線。</li>
+        <li><strong>D（日線）參數選擇：</strong>指標預設 <code>smaLen = 52</code>；若在日線圖使用 <code>52</code> 則代表 52 個交易日（約 2.5 個月），若要對齊傳統 1 年期則可改為 <code>200</code> 或 <code>250</code>。</li>
+        <li><strong>W（週線）：</strong>指標預設 <code>52</code> 週（約 1 年），為 Mansfield RS 最標準設定。</li>
+        <li><strong>M（月線）：</strong>通常搭配 <code>12</code> 個月（約 1 年）觀察跨年度產業輪動。</li>
+      </ul>
+    </div>
 
     <section class="hidden-section" aria-hidden="true">
       <h2>參數與警報設定說明</h2>
@@ -903,11 +1062,15 @@ if barstate.islast and showDash
       for (let i = 0; i < symbol.length; i++) {
         seed = (seed * 31 + symbol.charCodeAt(i)) % 100000;
       }
-      const basePrice = 15 + (seed % 280) + ((seed % 97) / 10);
+      const basePrice = 12 + (seed % 260) + ((seed % 97) / 10);
+      const driftDir = (seed % 5 === 0) ? -1 : 1;
+      const driftAmp = ((seed % 19) + 2) * 0.004 * driftDir;
+
       return refCloses.map((val, idx) => {
-        const ratioToLast = val / refCloses[refCloses.length - 1];
-        const wave = Math.sin(idx * 0.65 + (seed % 11)) * 0.035;
-        return Number((basePrice * ratioToLast * (1 + wave)).toFixed(2));
+        const progress = idx / Math.max(1, refCloses.length - 1);
+        const trendFactor = 1 + driftAmp * (progress - 0.5) * 2.2;
+        const wave = Math.sin(idx * 0.7 + (seed % 13)) * 0.028;
+        return Number((basePrice * trendFactor * (1 + wave)).toFixed(2));
       });
     }
 
@@ -967,6 +1130,7 @@ if barstate.islast and showDash
 
       return {
         series: mrpList,
+        latestClose: stockArr[stockArr.length - 1],
         latestMrp: latestMrp,
         latestRpSma: latestRpSma,
         lastCrossText: lastCrossText
@@ -976,11 +1140,16 @@ if barstate.islast and showDash
     let selectedSymbol = "HKEX:700";
     let selectedBench = "HSI";
     let selectedTf = "D";
+    let greenPage = 1;
+    let redPage = 1;
+    const pageSize = 15;
 
     const kpiSymbol = document.getElementById("kpiSymbol");
     const kpiName = document.getElementById("kpiName");
     const kpiBench = document.getElementById("kpiBench");
     const kpiSmaInfo = document.getElementById("kpiSmaInfo");
+    const kpiGreenCount = document.getElementById("kpiGreenCount");
+    const kpiRedCount = document.getElementById("kpiRedCount");
     const stockSearch = document.getElementById("stockSearch");
     const stockSelect = document.getElementById("stockSelect");
     const candleTitle = document.getElementById("candleTitle");
@@ -994,6 +1163,17 @@ if barstate.islast and showDash
     const cellSma = document.getElementById("cellSma");
     const cellState = document.getElementById("cellState");
     const cellCross = document.getElementById("cellCross");
+
+    const greenSummary = document.getElementById("greenSummary");
+    const redSummary = document.getElementById("redSummary");
+    const greenPageInfo = document.getElementById("greenPageInfo");
+    const redPageInfo = document.getElementById("redPageInfo");
+    const greenPrev = document.getElementById("greenPrev");
+    const greenNext = document.getElementById("greenNext");
+    const redPrev = document.getElementById("redPrev");
+    const redNext = document.getElementById("redNext");
+    const greenTableBody = document.getElementById("greenTableBody");
+    const redTableBody = document.getElementById("redTableBody");
 
     function populateStockSelect(filterQuery) {
       const q = (filterQuery || "").trim().toLowerCase();
@@ -1174,6 +1354,50 @@ if barstate.islast and showDash
       mrpChart.innerHTML = svg;
     }
 
+    function renderStateTable(rows, tbodyEl, summaryEl, pageInfoEl, prevBtn, nextBtn, pageNum, isGreenTable) {
+      const total = rows.length;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      const safePage = Math.min(Math.max(1, pageNum), totalPages);
+      const startIdx = (safePage - 1) * pageSize;
+      const slice = rows.slice(startIdx, startIdx + pageSize);
+
+      summaryEl.textContent = "共 " + total + " 隻 · 點擊列可切換走勢";
+      pageInfoEl.textContent = safePage + "/" + totalPages;
+      prevBtn.disabled = safePage <= 1;
+      nextBtn.disabled = safePage >= totalPages;
+
+      if (slice.length === 0) {
+        tbodyEl.innerHTML = `<tr><td colspan="5" style="color:#95a4c7;text-align:center;">目前條件下無符合股票</td></tr>`;
+        return safePage;
+      }
+
+      tbodyEl.innerHTML = slice
+        .map((row) => {
+          const isSelected = row.symbol === selectedSymbol ? "selected-row" : "";
+          const badgeClass = isGreenTable ? "badge-green" : "badge-red";
+          const mrpStr = (row.latestMrp >= 0 ? "+" : "") + row.latestMrp.toFixed(2);
+          return (
+            `<tr class="${isSelected}" data-symbol="${row.symbol}">` +
+            `<td class="mono">${row.code}</td>` +
+            `<td>${row.name}</td>` +
+            `<td class="mono">${row.latestClose.toFixed(2)}</td>` +
+            `<td><span class="${badgeClass}">${mrpStr}</span></td>` +
+            `<td class="mono">${row.lastCrossText}</td>` +
+            `</tr>`
+          );
+        })
+        .join("");
+
+      tbodyEl.querySelectorAll("tr[data-symbol]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          selectedSymbol = tr.dataset.symbol;
+          renderPreview();
+        });
+      });
+
+      return safePage;
+    }
+
     function syncQuickButtons() {
       document.querySelectorAll("#stockSelector .pill-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.symbol === selectedSymbol);
@@ -1188,18 +1412,40 @@ if barstate.islast and showDash
     }
 
     function renderPreview() {
-      const stockMeta = stockMap.get(selectedSymbol) || southbound500[0];
-      const closes = getStockCloseSeries(selectedSymbol, selectedTf);
-      const candles = buildOhlcFromCloses(closes);
       const tfBlock = baseCloses[selectedTf];
       const tfInfo = tfMeta[selectedTf];
-      const calc = computeMansfieldSeries(closes, tfBlock[selectedBench], tfBlock.smaLen);
+      const benchSeries = tfBlock[selectedBench];
 
-      const isGreen = calc.latestMrp >= 0;
-      const formattedMrp = (isGreen ? "+" : "") + calc.latestMrp.toFixed(2);
+      const evaluated = southbound500.map((item) => {
+        const closes = getStockCloseSeries(item.symbol, selectedTf);
+        const calc = computeMansfieldSeries(closes, benchSeries, tfBlock.smaLen);
+        return {
+          code: item.code,
+          symbol: item.symbol,
+          name: item.name,
+          closes: closes,
+          ...calc
+        };
+      });
 
-      kpiSymbol.textContent = selectedSymbol;
-      kpiName.textContent = stockMeta.name + " · 港股通（共 500 隻）";
+      const greenRows = evaluated
+        .filter((r) => r.latestMrp >= 0)
+        .sort((a, b) => b.latestMrp - a.latestMrp);
+
+      const redRows = evaluated
+        .filter((r) => r.latestMrp < 0)
+        .sort((a, b) => a.latestMrp - b.latestMrp);
+
+      kpiGreenCount.textContent = greenRows.length + " 隻";
+      kpiRedCount.textContent = redRows.length + " 隻";
+
+      const currentRow = evaluated.find((r) => r.symbol === selectedSymbol) || evaluated[0];
+      const candles = buildOhlcFromCloses(currentRow.closes);
+      const isGreen = currentRow.latestMrp >= 0;
+      const formattedMrp = (isGreen ? "+" : "") + currentRow.latestMrp.toFixed(2);
+
+      kpiSymbol.textContent = currentRow.symbol;
+      kpiName.textContent = currentRow.name + " · 港股通（共 500 隻）";
       kpiBench.textContent = selectedBench + " (" + selectedTf + ")";
       kpiSmaInfo.textContent = tfInfo.kpiSub;
 
@@ -1208,9 +1454,9 @@ if barstate.islast and showDash
       cellBench.textContent = selectedBench + " (" + selectedTf + ")";
       cellMrp.textContent = formattedMrp;
       cellSmaLabel.textContent = "SMA(" + tfInfo.smaLen + ")";
-      cellSma.textContent = calc.latestRpSma.toFixed(2);
+      cellSma.textContent = currentRow.latestRpSma.toFixed(2);
       cellState.textContent = isGreen ? "GREEN (Outperform)" : "RED (Underperform)";
-      cellCross.textContent = calc.lastCrossText;
+      cellCross.textContent = currentRow.lastCrossText;
 
       cellMrp.className = "val " + (isGreen ? "green-cell" : "red-cell");
       cellState.className = "val " + (isGreen ? "green-cell" : "red-cell");
@@ -1219,12 +1465,34 @@ if barstate.islast and showDash
 
       renderCandleChart(
         candles,
-        "陰陽燭價格走勢 · " + selectedSymbol + " (" + stockMeta.name + " · " + selectedTf + ")"
+        "陰陽燭價格走勢 · " + currentRow.symbol + " (" + currentRow.name + " · " + selectedTf + ")"
       );
 
       renderMrpChart(
-        calc.series,
-        "Mansfield RS (MRP) 零軸走勢 · " + selectedSymbol + " vs " + selectedBench + " (" + selectedTf + ")"
+        currentRow.series,
+        "Mansfield RS (MRP) 零軸走勢 · " + currentRow.symbol + " vs " + selectedBench + " (" + selectedTf + ")"
+      );
+
+      greenPage = renderStateTable(
+        greenRows,
+        greenTableBody,
+        greenSummary,
+        greenPageInfo,
+        greenPrev,
+        greenNext,
+        greenPage,
+        true
+      );
+
+      redPage = renderStateTable(
+        redRows,
+        redTableBody,
+        redSummary,
+        redPageInfo,
+        redPrev,
+        redNext,
+        redPage,
+        false
       );
     }
 
@@ -1251,6 +1519,8 @@ if barstate.islast and showDash
         document.querySelectorAll("#benchSelector .pill-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         selectedBench = btn.dataset.bench;
+        greenPage = 1;
+        redPage = 1;
         renderPreview();
       });
     });
@@ -1260,8 +1530,30 @@ if barstate.islast and showDash
         document.querySelectorAll("#tfSelector .pill-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         selectedTf = btn.dataset.tf;
+        greenPage = 1;
+        redPage = 1;
         renderPreview();
       });
+    });
+
+    greenPrev.addEventListener("click", () => {
+      greenPage = Math.max(1, greenPage - 1);
+      renderPreview();
+    });
+
+    greenNext.addEventListener("click", () => {
+      greenPage += 1;
+      renderPreview();
+    });
+
+    redPrev.addEventListener("click", () => {
+      redPage = Math.max(1, redPage - 1);
+      renderPreview();
+    });
+
+    redNext.addEventListener("click", () => {
+      redPage += 1;
+      renderPreview();
     });
 
     const copyBtn = document.getElementById("copyBtn");
