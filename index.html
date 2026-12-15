@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 港股通雙狀態各 10 隻股票表)</title>
+  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 港股通雙狀態總數與明細)</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -116,10 +116,6 @@
       margin: 0 0 0.9rem;
       padding-bottom: 0.4rem;
       border-bottom: 1px solid var(--border);
-    }
-
-    .hidden-section {
-      display: none;
     }
 
     .two-col {
@@ -360,6 +356,34 @@
       color: var(--muted);
     }
 
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .filter-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .filter-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+
     .table-scroll {
       overflow-x: auto;
       border: 1px solid var(--border);
@@ -374,7 +398,7 @@
 
     table.state-table th,
     table.state-table td {
-      padding: 0.5rem 0.65rem;
+      padding: 0.5rem 0.6rem;
       border-bottom: 1px solid var(--border);
       text-align: left;
       white-space: nowrap;
@@ -386,17 +410,65 @@
       font-weight: 600;
     }
 
-    table.state-table tbody tr {
+    table.state-table tbody tr.stock-row {
       cursor: pointer;
       transition: background 0.12s ease;
     }
 
-    table.state-table tbody tr:hover {
+    table.state-table tbody tr.stock-row:hover {
       background: rgba(56, 189, 248, 0.1);
     }
 
     table.state-table tbody tr.selected-row {
       background: rgba(56, 189, 248, 0.18);
+    }
+
+    table.state-table tbody tr.detail-drawer-row td {
+      background: #090e1c;
+      white-space: normal;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.45rem;
+    }
+
+    .detail-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.55rem;
+    }
+
+    .detail-item span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .detail-item strong {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--text);
+      font-size: 0.82rem;
+    }
+
+    .detail-toggle-btn {
+      background: var(--surface-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.16rem 0.45rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .detail-toggle-btn:hover {
+      border-color: var(--accent);
     }
 
     .badge-green {
@@ -419,18 +491,83 @@
       border-radius: 5px;
     }
 
+    .cross-tag-rtg {
+      display: inline-block;
+      background: rgba(74, 222, 128, 0.18);
+      border: 1px solid rgba(74, 222, 128, 0.45);
+      color: #86efac;
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 0.08rem 0.36rem;
+      border-radius: 4px;
+      margin-right: 0.3rem;
+    }
+
+    .cross-tag-gtr {
+      display: inline-block;
+      background: rgba(248, 113, 113, 0.18);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 0.08rem 0.36rem;
+      border-radius: 4px;
+      margin-right: 0.3rem;
+    }
+
     .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    details.detail-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    details.detail-panel summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--accent);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    details.detail-panel summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.detail-panel summary::after {
+      content: "點擊展開 Detail ▾";
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    details.detail-panel[open] summary::after {
+      content: "收合 Detail ▴";
+    }
+
+    .detail-panel-body {
+      margin-top: 1.15rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--border);
     }
 
     table.ref-table {
       width: 100%;
       border-collapse: collapse;
-      background: var(--surface);
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 10px;
       overflow: hidden;
       font-size: 0.9rem;
+      margin-top: 0.75rem;
     }
 
     table.ref-table th,
@@ -442,7 +579,7 @@
     }
 
     table.ref-table th {
-      background: var(--surface-2);
+      background: #090d1a;
       font-weight: 600;
     }
 
@@ -463,6 +600,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
+      margin-top: 0.75rem;
     }
 
     .code-toolbar {
@@ -534,12 +672,12 @@
 <body>
   <div class="container">
     <header>
-      <span class="badge">TradingView Pine Script v6 · 港股通 · 陰陽燭、MRP 與雙狀態各 10 隻股票表</span>
+      <span class="badge">TradingView Pine Script v6 · 港股通 · 陰陽燭、MRP 與雙狀態總數表</span>
       <h1>Mansfield RS + Signals + Dashboard</h1>
       <p class="subtitle">
         支援港股通 500 檔標的切換與搜尋（如 <code>HKEX:700</code>、<code>HKEX:9988</code>、<code>HKEX:941</code>），
         同步呈現<strong>陰陽燭價格走勢</strong>、<strong>Mansfield RS (MRP) 零軸走勢</strong>、<strong>Dashboard 預覽</strong>，
-        以及<strong>跑贏／跑輸基準狀態股票表（各 10 隻）</strong>。
+        以及<strong>跑贏／跑輸基準狀態總數與各 10 隻股票明細表</strong>。
       </p>
     </header>
 
@@ -555,14 +693,14 @@
         <div class="kpi-sub" id="kpiSmaInfo">示範均線：SMA(52) · 陰陽燭＋MRP 同步</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">跑贏基準狀態表（MRP &ge; 0）</div>
-        <div class="kpi-value status-green" id="kpiGreenCount">10 隻</div>
-        <div class="kpi-sub">顯示前 10 隻 · ▲ Red -&gt; Green 訊號</div>
+        <div class="kpi-label">跑贏基準狀態總數（MRP &ge; 0）</div>
+        <div class="kpi-value status-green" id="kpiGreenCount">0 隻</div>
+        <div class="kpi-sub">表格顯示前 10 隻 · ▲ Red -&gt; Green 訊號</div>
       </div>
       <div class="kpi">
-        <div class="kpi-label">跑輸基準狀態表（MRP &lt; 0）</div>
-        <div class="kpi-value status-red" id="kpiRedCount">10 隻</div>
-        <div class="kpi-sub">顯示前 10 隻 · ▼ Green -&gt; Red 訊號</div>
+        <div class="kpi-label">跑輸基準狀態總數（MRP &lt; 0）</div>
+        <div class="kpi-value status-red" id="kpiRedCount">0 隻</div>
+        <div class="kpi-sub">表格顯示前 10 隻 · ▼ Green -&gt; Red 訊號</div>
       </div>
     </div>
 
@@ -635,7 +773,7 @@
           </div>
 
           <p class="preview-caption" id="previewNote">
-            註：本網頁未串接外部即時報價 API，陰陽燭、MRP 曲線與雙狀態各 10 隻股票表由內建樣本序列依 Pine Script 相同公式即時算出。
+            註：本網頁未串接外部即時報價 API，500 隻港股通標的之總數統計、陰陽燭、MRP 曲線與各 10 隻狀態表由內建樣本序列依 Pine Script 相同公式即時算出。
           </p>
         </div>
 
@@ -676,12 +814,17 @@
     </section>
 
     <section>
-      <h2>跑贏基準狀態股票表及跑輸基準狀態股票表（各 10 隻）</h2>
+      <h2>跑贏基準狀態股票表及跑輸基準狀態股票表（各 10 隻 · 交叉訊號篩選與明細）</h2>
       <div class="two-col">
         <div class="card">
-          <h3>跑贏基準狀態股票表（GREEN · MRP &ge; 0.00 · 10 隻）</h3>
+          <h3>跑贏基準狀態股票表（GREEN · MRP &ge; 0.00 · 顯示前 10 隻）</h3>
+          <div class="filter-row" id="greenCrossFilter">
+            <button type="button" class="filter-btn active" data-cross="all">全部</button>
+            <button type="button" class="filter-btn" data-cross="rtg">▲ Red -&gt; Green</button>
+            <button type="button" class="filter-btn" data-cross="gtr">▼ Green -&gt; Red</button>
+          </div>
           <div class="table-toolbar">
-            <span id="greenSummary">顯示 10 隻 · 點擊列可切換走勢</span>
+            <span id="greenSummary">顯示前 10 隻 · 點擊列切換走勢或點「明細」展開數值</span>
           </div>
           <div class="table-scroll">
             <table class="state-table">
@@ -691,7 +834,8 @@
                   <th>名稱</th>
                   <th>收盤</th>
                   <th>MRP</th>
-                  <th>Last Cross</th>
+                  <th>交叉標示 / Last Cross</th>
+                  <th>Detail</th>
                 </tr>
               </thead>
               <tbody id="greenTableBody"></tbody>
@@ -700,9 +844,14 @@
         </div>
 
         <div class="card">
-          <h3>跑輸基準狀態股票表（RED · MRP &lt; 0.00 · 10 隻）</h3>
+          <h3>跑輸基準狀態股票表（RED · MRP &lt; 0.00 · 顯示前 10 隻）</h3>
+          <div class="filter-row" id="redCrossFilter">
+            <button type="button" class="filter-btn active" data-cross="all">全部</button>
+            <button type="button" class="filter-btn" data-cross="rtg">▲ Red -&gt; Green</button>
+            <button type="button" class="filter-btn" data-cross="gtr">▼ Green -&gt; Red</button>
+          </div>
           <div class="table-toolbar">
-            <span id="redSummary">顯示 10 隻 · 點擊列可切換走勢</span>
+            <span id="redSummary">顯示前 10 隻 · 點擊列切換走勢或點「明細」展開數值</span>
           </div>
           <div class="table-scroll">
             <table class="state-table">
@@ -712,7 +861,8 @@
                   <th>名稱</th>
                   <th>收盤</th>
                   <th>MRP</th>
-                  <th>Last Cross</th>
+                  <th>交叉標示 / Last Cross</th>
+                  <th>Detail</th>
                 </tr>
               </thead>
               <tbody id="redTableBody"></tbody>
@@ -722,65 +872,70 @@
       </div>
     </section>
 
-    <div class="card hidden-section" aria-hidden="true">
-      <h3>核心公式與 D / W / M 均線週期建議</h3>
-      <div class="formula-block">RP = (close / benchClose) * 100.0</div>
-      <div class="formula-block">rpSma = ta.sma(rp, smaLen)</div>
-      <div class="formula-block">mrp = ((rp / rpSma) - 1.0) * (mult100 ? 100.0 : 10.0)</div>
-      <p class="subtitle">
-        <strong>為何網頁預覽與 TradingView 實盤畫面可能不同？</strong>
-      </p>
-      <ul class="tf-guide-list">
-        <li><strong>資料來源差異：</strong>GitHub Pages 靜態網頁使用內建樣本序列展示演算法與 UI 效果；TradingView 則直接讀取交易所即時／歷史復權 K 線。</li>
-        <li><strong>D（日線）參數選擇：</strong>指標預設 <code>smaLen = 52</code>；若在日線圖使用 <code>52</code> 則代表 52 個交易日（約 2.5 個月），若要對齊傳統 1 年期則可改為 <code>200</code> 或 <code>250</code>。</li>
-        <li><strong>W（週線）：</strong>指標預設 <code>52</code> 週（約 1 年），為 Mansfield RS 最標準設定。</li>
-        <li><strong>M（月線）：</strong>通常搭配 <code>12</code> 個月（約 1 年）觀察跨年度產業輪動。</li>
-      </ul>
-    </div>
+    <details class="detail-panel" id="detailPanel">
+      <summary>指標計算公式、參數警報說明與 Pine Script v6 完整程式碼（Detail）</summary>
+      <div class="detail-panel-body">
+        <div class="two-col">
+          <div class="card">
+            <h3>核心公式與 D / W / M 均線週期建議</h3>
+            <div class="formula-block">RP = (close / benchClose) * 100.0</div>
+            <div class="formula-block">rpSma = ta.sma(rp, smaLen)</div>
+            <div class="formula-block">mrp = ((rp / rpSma) - 1.0) * (mult100 ? 100.0 : 10.0)</div>
+            <p class="subtitle">
+              <strong>為何網頁預覽與 TradingView 實盤畫面可能不同？</strong>
+            </p>
+            <ul class="tf-guide-list">
+              <li><strong>資料來源差異：</strong>GitHub Pages 靜態網頁使用內建樣本序列展示演算法與 UI 效果；TradingView 則直接讀取交易所即時／歷史復權 K 線。</li>
+              <li><strong>D（日線）參數選擇：</strong>指標預設 <code>smaLen = 52</code>；若在日線圖使用 <code>52</code> 則代表 52 個交易日（約 2.5 個月），若要對齊傳統 1 年期則可改為 <code>200</code> 或 <code>250</code>。</li>
+              <li><strong>W（週線）：</strong>指標預設 <code>52</code> 週（約 1 年），為 Mansfield RS 最標準設定。</li>
+              <li><strong>M（月線）：</strong>通常搭配 <code>12</code> 個月（約 1 年）觀察跨年度產業輪動。</li>
+            </ul>
+          </div>
 
-    <section class="hidden-section" aria-hidden="true">
-      <h2>參數與警報設定說明</h2>
-      <table class="ref-table">
-        <thead>
-          <tr>
-            <th>項目</th>
-            <th>預設值</th>
-            <th>說明</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>Benchmark Symbol</code></td>
-            <td><code>SP:SPX</code></td>
-            <td>改為 <code>HSI</code> 或 <code>HSTECH</code> 可觀察港股通標的相對港股大盤或科技指數強弱。</td>
-          </tr>
-          <tr>
-            <td><code>Resolution</code></td>
-            <td><code>W</code></td>
-            <td>支援 <code>D</code>、<code>W</code>、<code>M</code>；切換週期時建議同步將 <code>SMA Length</code> 調整為對應均線長度。</td>
-          </tr>
-          <tr>
-            <td><code>SMA Length</code></td>
-            <td><code>52</code></td>
-            <td>相對強弱比值（RP）的移動平均週期，最小值為 <code>1</code>。</td>
-          </tr>
-          <tr>
-            <td><code>alertcondition</code></td>
-            <td>雙向零軸交叉</td>
-            <td>提供 <code>Red to Green (MRP Cross Above 0)</code> 與 <code>Green to Red (MRP Cross Below 0)</code>。</td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section class="hidden-section" aria-hidden="true">
-      <h2>Pine Script v6 完整程式碼</h2>
-      <div class="code-box">
-        <div class="code-toolbar">
-          <span>indicators/mansfield_rs_signals_dashboard.pine</span>
-          <button class="copy-btn" id="copyBtn" type="button">Copy Code</button>
+          <div class="card">
+            <h3>參數與警報設定說明</h3>
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>項目</th>
+                  <th>預設值</th>
+                  <th>說明</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Benchmark Symbol</code></td>
+                  <td><code>SP:SPX</code></td>
+                  <td>改為 <code>HSI</code> 或 <code>HSTECH</code> 可觀察港股通標的相對港股大盤或科技指數強弱。</td>
+                </tr>
+                <tr>
+                  <td><code>Resolution</code></td>
+                  <td><code>W</code></td>
+                  <td>支援 <code>D</code>、<code>W</code>、<code>M</code>；切換週期時建議同步將 <code>SMA Length</code> 調整為對應均線長度。</td>
+                </tr>
+                <tr>
+                  <td><code>SMA Length</code></td>
+                  <td><code>52</code></td>
+                  <td>相對強弱比值（RP）的移動平均週期，最小值為 <code>1</code>。</td>
+                </tr>
+                <tr>
+                  <td><code>alertcondition</code></td>
+                  <td>雙向零軸交叉</td>
+                  <td>提供 <code>Red to Green (MRP Cross Above 0)</code> 與 <code>Green to Red (MRP Cross Below 0)</code>。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-        <pre id="pineCode">// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+
+        <section>
+          <h2>Pine Script v6 完整程式碼</h2>
+          <div class="code-box">
+            <div class="code-toolbar">
+              <span>indicators/mansfield_rs_signals_dashboard.pine</span>
+              <button class="copy-btn" id="copyBtn" type="button">Copy Code</button>
+            </div>
+            <pre id="pineCode">// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
 // © tvstudy202211
 
 // This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
@@ -887,8 +1042,10 @@ if barstate.islast and showDash
 
     table.cell(dash, 0, 5, "Last Cross", text_color=color.white, bgcolor=slateBg)
     table.cell(dash, 1, 5, lastSignal + " (" + sinceText + ")", text_color=color.white, bgcolor=slateBg)</pre>
+          </div>
+        </section>
       </div>
-    </section>
+    </details>
 
     <footer>
       Licensed under Mozilla Public License 2.0 (MPL-2.0). 可直接放於儲存庫根目錄並透過 GitHub Pages 發布。
@@ -1076,6 +1233,13 @@ if barstate.islast and showDash
       }
 
       const latestMrp = mrpList[mrpList.length - 1];
+      let crossKind = "none";
+      if (lastCrossType === "Red -> Green") {
+        crossKind = "rtg";
+      } else if (lastCrossType === "Green -> Red") {
+        crossKind = "gtr";
+      }
+
       let lastCrossText = "";
       if (lastCrossIdx === -1) {
         lastCrossText = (latestMrp >= 0 ? "Above 0" : "Below 0") + " (N/A)";
@@ -1091,15 +1255,21 @@ if barstate.islast and showDash
       return {
         series: mrpList,
         latestClose: stockArr[stockArr.length - 1],
+        latestBenchClose: benchArr[benchArr.length - 1],
+        latestRp: rp[rp.length - 1],
         latestMrp: latestMrp,
         latestRpSma: latestRpSma,
-        lastCrossText: lastCrossText
+        lastCrossText: lastCrossText,
+        crossKind: crossKind
       };
     }
 
     let selectedSymbol = "HKEX:700";
     let selectedBench = "HSI";
     let selectedTf = "D";
+    let greenCrossFilter = "all";
+    let redCrossFilter = "all";
+    const expandedRowSymbols = new Set();
     const topLimit = 10;
 
     const kpiSymbol = document.getElementById("kpiSymbol");
@@ -1306,33 +1476,82 @@ if barstate.islast and showDash
       mrpChart.innerHTML = svg;
     }
 
-    function renderTop10Table(rows, tbodyEl, summaryEl, isGreenTable) {
-      const topRows = rows.slice(0, topLimit);
-      summaryEl.textContent = "顯示 " + topRows.length + " 隻 · 點擊列可切換走勢";
+    function formatCrossCell(row) {
+      let tagHtml = "";
+      if (row.crossKind === "rtg") {
+        tagHtml = `<span class="cross-tag-rtg">▲ R-&gt;G</span>`;
+      } else if (row.crossKind === "gtr") {
+        tagHtml = `<span class="cross-tag-gtr">▼ G-&gt;R</span>`;
+      }
+      return `${tagHtml}<span class="mono">${row.lastCrossText}</span>`;
+    }
+
+    function buildStockDetailRowHtml(row) {
+      const candles = buildOhlcFromCloses(row.closes);
+      const latestBar = candles[candles.length - 1];
+      const smaLabel = "SMA(" + tfMeta[selectedTf].smaLen + ")";
+      return (
+        `<tr class="detail-drawer-row">` +
+        `<td colspan="6">` +
+        `<div class="detail-grid">` +
+        `<div class="detail-item"><span>標的代碼</span><strong>${row.symbol}</strong></div>` +
+        `<div class="detail-item"><span>最新 OHLC</span><strong>O:${latestBar.o.toFixed(2)} H:${latestBar.h.toFixed(2)} L:${latestBar.l.toFixed(2)} C:${latestBar.c.toFixed(2)}</strong></div>` +
+        `<div class="detail-item"><span>基準 (${selectedBench})</span><strong>${row.latestBenchClose.toFixed(2)}</strong></div>` +
+        `<div class="detail-item"><span>相對價格 RP</span><strong>${row.latestRp.toFixed(4)}</strong></div>` +
+        `<div class="detail-item"><span>${smaLabel}</span><strong>${row.latestRpSma.toFixed(4)}</strong></div>` +
+        `<div class="detail-item"><span>狀態與交叉</span><strong>${row.latestMrp >= 0 ? "GREEN" : "RED"} · ${row.lastCrossText}</strong></div>` +
+        `</div>` +
+        `</td>` +
+        `</tr>`
+      );
+    }
+
+    function renderTop10Table(rows, tbodyEl, summaryEl, isGreenTable, crossFilter) {
+      const filtered = rows.filter((r) => crossFilter === "all" || r.crossKind === crossFilter);
+      const topRows = filtered.slice(0, topLimit);
+      const filterLabel =
+        crossFilter === "rtg" ? "（篩選 ▲ Red -> Green）" :
+        crossFilter === "gtr" ? "（篩選 ▼ Green -> Red）" : "";
+      summaryEl.textContent = "總數 " + rows.length + " 隻 · 顯示前 " + topRows.length + " 隻" + filterLabel + " · 點「明細」展開數值";
 
       if (topRows.length === 0) {
-        tbodyEl.innerHTML = `<tr><td colspan="5" style="color:#95a4c7;text-align:center;">目前條件下無符合股票</td></tr>`;
+        tbodyEl.innerHTML = `<tr><td colspan="6" style="color:#95a4c7;text-align:center;">目前篩選條件下無符合股票</td></tr>`;
         return;
       }
 
       tbodyEl.innerHTML = topRows
         .map((row) => {
           const isSelected = row.symbol === selectedSymbol ? "selected-row" : "";
+          const isExpanded = expandedRowSymbols.has(row.symbol);
           const badgeClass = isGreenTable ? "badge-green" : "badge-red";
           const mrpStr = (row.latestMrp >= 0 ? "+" : "") + row.latestMrp.toFixed(2);
-          return (
-            `<tr class="${isSelected}" data-symbol="${row.symbol}">` +
+          const mainRow =
+            `<tr class="stock-row ${isSelected}" data-symbol="${row.symbol}">` +
             `<td class="mono">${row.code}</td>` +
             `<td>${row.name}</td>` +
             `<td class="mono">${row.latestClose.toFixed(2)}</td>` +
             `<td><span class="${badgeClass}">${mrpStr}</span></td>` +
-            `<td class="mono">${row.lastCrossText}</td>` +
-            `</tr>`
-          );
+            `<td>${formatCrossCell(row)}</td>` +
+            `<td><button type="button" class="detail-toggle-btn" data-detail-symbol="${row.symbol}">${isExpanded ? "收合 ▴" : "明細 ▾"}</button></td>` +
+            `</tr>`;
+          return isExpanded ? mainRow + buildStockDetailRowHtml(row) : mainRow;
         })
         .join("");
 
-      tbodyEl.querySelectorAll("tr[data-symbol]").forEach((tr) => {
+      tbodyEl.querySelectorAll("button.detail-toggle-btn").forEach((btn) => {
+        btn.addEventListener("click", (evt) => {
+          evt.stopPropagation();
+          const sym = btn.dataset.detailSymbol;
+          if (expandedRowSymbols.has(sym)) {
+            expandedRowSymbols.delete(sym);
+          } else {
+            expandedRowSymbols.add(sym);
+          }
+          renderPreview();
+        });
+      });
+
+      tbodyEl.querySelectorAll("tr.stock-row[data-symbol]").forEach((tr) => {
         tr.addEventListener("click", () => {
           selectedSymbol = tr.dataset.symbol;
           renderPreview();
@@ -1378,8 +1597,8 @@ if barstate.islast and showDash
         .filter((r) => r.latestMrp < 0)
         .sort((a, b) => a.latestMrp - b.latestMrp);
 
-      kpiGreenCount.textContent = Math.min(topLimit, greenRows.length) + " 隻";
-      kpiRedCount.textContent = Math.min(topLimit, redRows.length) + " 隻";
+      kpiGreenCount.textContent = greenRows.length + " 隻";
+      kpiRedCount.textContent = redRows.length + " 隻";
 
       const currentRow = evaluated.find((r) => r.symbol === selectedSymbol) || evaluated[0];
       const candles = buildOhlcFromCloses(currentRow.closes);
@@ -1415,8 +1634,8 @@ if barstate.islast and showDash
         "Mansfield RS (MRP) 零軸走勢 · " + currentRow.symbol + " vs " + selectedBench + " (" + selectedTf + ")"
       );
 
-      renderTop10Table(greenRows, greenTableBody, greenSummary, true);
-      renderTop10Table(redRows, redTableBody, redSummary, false);
+      renderTop10Table(greenRows, greenTableBody, greenSummary, true, greenCrossFilter);
+      renderTop10Table(redRows, redTableBody, redSummary, false, redCrossFilter);
     }
 
     populateStockSelect("");
@@ -1451,6 +1670,24 @@ if barstate.islast and showDash
         document.querySelectorAll("#tfSelector .pill-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         selectedTf = btn.dataset.tf;
+        renderPreview();
+      });
+    });
+
+    document.querySelectorAll("#greenCrossFilter .filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#greenCrossFilter .filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        greenCrossFilter = btn.dataset.cross;
+        renderPreview();
+      });
+    });
+
+    document.querySelectorAll("#redCrossFilter .filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#redCrossFilter .filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        redCrossFilter = btn.dataset.cross;
         renderPreview();
       });
     });
