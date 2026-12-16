@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 港股通雙狀態總數與各 10 隻表)</title>
+  <title>Mansfield RS + Signals + Dashboard (Pine Script v6 · 顯示所有 Red->Green / Green->Red)</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -385,7 +385,8 @@
     }
 
     .table-scroll {
-      overflow-x: auto;
+      max-height: 440px;
+      overflow: auto;
       border: 1px solid var(--border);
       border-radius: 8px;
     }
@@ -405,9 +406,12 @@
     }
 
     table.state-table th {
+      position: sticky;
+      top: 0;
       background: #090d1a;
       color: #fff;
       font-weight: 600;
+      z-index: 1;
     }
 
     table.state-table tbody tr.stock-row {
@@ -672,12 +676,11 @@
 <body>
   <div class="container">
     <header>
-      <span class="badge">TradingView Pine Script v6 · 港股通真實代號對照 · 陰陽燭與 MRP</span>
+      <span class="badge">TradingView Pine Script v6 · 港股通真實代號對照 · 顯示所有 Red-&gt;Green / Green-&gt;Red</span>
       <h1>Mansfield RS + Signals + Dashboard</h1>
       <p class="subtitle">
-        使用港股通五位數代號與名稱對照，並支援讀取 <code>data/ggt_500.json</code>，
-        同步呈現<strong>陰陽燭價格走勢</strong>、<strong>Mansfield RS (MRP) 零軸走勢</strong>、<strong>Dashboard 預覽</strong>，
-        以及<strong>跑贏／跑輸基準狀態總數與各 10 隻股票明細表</strong>。
+        支援讀取 <code>data/ggt_500.json</code>，同步呈現<strong>陰陽燭價格走勢</strong>、<strong>Mansfield RS (MRP) 零軸走勢</strong>、
+        <strong>Dashboard 預覽</strong>，以及<strong>跑贏／跑輸基準狀態表（全部模式各 10 隻；交叉篩選模式顯示所有符合標的）</strong>。
       </p>
     </header>
 
@@ -695,12 +698,12 @@
       <div class="kpi">
         <div class="kpi-label">跑贏基準狀態總數（MRP &ge; 0）</div>
         <div class="kpi-value status-green" id="kpiGreenCount">0 隻</div>
-        <div class="kpi-sub">表格顯示前 10 隻 · ▲ Red -&gt; Green 訊號</div>
+        <div class="kpi-sub">全部模式顯示前 10 隻 · ▲ Red -&gt; Green 訊號</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">跑輸基準狀態總數（MRP &lt; 0）</div>
         <div class="kpi-value status-red" id="kpiRedCount">0 隻</div>
-        <div class="kpi-sub">表格顯示前 10 隻 · ▼ Green -&gt; Red 訊號</div>
+        <div class="kpi-sub">全部模式顯示前 10 隻 · ▼ Green -&gt; Red 訊號</div>
       </div>
     </div>
 
@@ -814,14 +817,14 @@
     </section>
 
     <section>
-      <h2>跑贏基準狀態股票表及跑輸基準狀態股票表（各 10 隻 · 交叉訊號篩選與明細）</h2>
+      <h2>跑贏基準狀態股票表及跑輸基準狀態股票表（顯示所有 Red-&gt;Green / Green-&gt;Red）</h2>
       <div class="two-col">
         <div class="card">
-          <h3>跑贏基準狀態股票表（GREEN · MRP &ge; 0.00 · 顯示前 10 隻）</h3>
+          <h3>跑贏基準狀態股票表（GREEN · MRP &ge; 0.00）</h3>
           <div class="filter-row" id="greenCrossFilter">
-            <button type="button" class="filter-btn active" data-cross="all">全部</button>
-            <button type="button" class="filter-btn" data-cross="rtg">▲ Red -&gt; Green</button>
-            <button type="button" class="filter-btn" data-cross="gtr">▼ Green -&gt; Red</button>
+            <button type="button" class="filter-btn active" data-cross="all">全部（前 10 隻）</button>
+            <button type="button" class="filter-btn" data-cross="rtg">顯示所有 ▲ Red -&gt; Green</button>
+            <button type="button" class="filter-btn" data-cross="gtr">顯示所有 ▼ Green -&gt; Red</button>
           </div>
           <div class="table-toolbar">
             <span id="greenSummary">顯示前 10 隻 · 點擊列切換走勢或點「明細」展開數值</span>
@@ -844,11 +847,11 @@
         </div>
 
         <div class="card">
-          <h3>跑輸基準狀態股票表（RED · MRP &lt; 0.00 · 顯示前 10 隻）</h3>
+          <h3>跑輸基準狀態股票表（RED · MRP &lt; 0.00）</h3>
           <div class="filter-row" id="redCrossFilter">
-            <button type="button" class="filter-btn active" data-cross="all">全部</button>
-            <button type="button" class="filter-btn" data-cross="rtg">▲ Red -&gt; Green</button>
-            <button type="button" class="filter-btn" data-cross="gtr">▼ Green -&gt; Red</button>
+            <button type="button" class="filter-btn active" data-cross="all">全部（前 10 隻）</button>
+            <button type="button" class="filter-btn" data-cross="rtg">顯示所有 ▲ Red -&gt; Green</button>
+            <button type="button" class="filter-btn" data-cross="gtr">顯示所有 ▼ Green -&gt; Red</button>
           </div>
           <div class="table-toolbar">
             <span id="redSummary">顯示前 10 隻 · 點擊列切換走勢或點「明細」展開數值</span>
@@ -882,13 +885,11 @@
             <div class="formula-block">rpSma = ta.sma(rp, smaLen)</div>
             <div class="formula-block">mrp = ((rp / rpSma) - 1.0) * (mult100 ? 100.0 : 10.0)</div>
             <p class="subtitle">
-              <strong>為何網頁預覽與 TradingView 實盤畫面可能不同？</strong>
+              <strong>交叉篩選說明：</strong>
             </p>
             <ul class="tf-guide-list">
-              <li><strong>資料來源差異：</strong>優先載入 <code>data/ggt_500.json</code>；若尚未產生則使用內建後備清單與各自獨立趨勢序列。</li>
-              <li><strong>D（日線）參數選擇：</strong>指標預設 <code>smaLen = 52</code>；若在日線圖使用 <code>52</code> 則代表 52 個交易日，若要對齊傳統 1 年期可調為 <code>200</code> 或 <code>250</code>。</li>
-              <li><strong>W（週線）：</strong>指標預設 <code>52</code> 週（約 1 年），為 Mansfield RS 最標準設定。</li>
-              <li><strong>M（月線）：</strong>通常搭配 <code>12</code> 個月（約 1 年）觀察跨年度產業輪動。</li>
+              <li><strong><code>全部（前 10 隻）</code>：</strong>各自依跑贏／跑輸排序列出前 10 隻。</li>
+              <li><strong><code>顯示所有 ▲ Red -&gt; Green</code> / <code>顯示所有 ▼ Green -&gt; Red</code>：</strong>列出所有最近一次交叉為該方向的股票（不限前 10 隻）。</li>
             </ul>
           </div>
 
@@ -1534,20 +1535,22 @@ if barstate.islast and showDash
       );
     }
 
-    function renderTop10Table(rows, tbodyEl, summaryEl, isGreenTable, crossFilter) {
+    function renderStateTable(rows, tbodyEl, summaryEl, isGreenTable, crossFilter) {
       const filtered = rows.filter((r) => crossFilter === "all" || r.crossKind === crossFilter);
-      const topRows = filtered.slice(0, topLimit);
-      const filterLabel =
-        crossFilter === "rtg" ? "（篩選 ▲ Red -> Green）" :
-        crossFilter === "gtr" ? "（篩選 ▼ Green -> Red）" : "";
-      summaryEl.textContent = "總數 " + rows.length + " 隻 · 顯示前 " + topRows.length + " 隻" + filterLabel + " · 點「明細」展開數值";
+      const displayRows = crossFilter === "all" ? filtered.slice(0, topLimit) : filtered;
 
-      if (topRows.length === 0) {
+      const filterLabel =
+        crossFilter === "rtg" ? "（全部 ▲ Red -> Green）" :
+        crossFilter === "gtr" ? "（全部 ▼ Green -> Red）" : "（全部 · 前 10 隻）";
+
+      summaryEl.textContent = "顯示 " + displayRows.length + " 隻" + filterLabel + " · 點擊列切換走勢或點「明細」展開數值";
+
+      if (displayRows.length === 0) {
         tbodyEl.innerHTML = `<tr><td colspan="6" style="color:#95a4c7;text-align:center;">目前篩選條件下無符合股票</td></tr>`;
         return;
       }
 
-      tbodyEl.innerHTML = topRows
+      tbodyEl.innerHTML = displayRows
         .map((row) => {
           const isSelected = row.symbol === selectedSymbol ? "selected-row" : "";
           const isExpanded = expandedRowSymbols.has(row.symbol);
@@ -1677,8 +1680,8 @@ if barstate.islast and showDash
         "Mansfield RS (MRP) 零軸走勢 · " + currentRow.symbol + " vs " + selectedBench + " (" + selectedTf + ")"
       );
 
-      renderTop10Table(greenRows, greenTableBody, greenSummary, true, greenCrossFilter);
-      renderTop10Table(redRows, redTableBody, redSummary, false, redCrossFilter);
+      renderStateTable(greenRows, greenTableBody, greenSummary, true, greenCrossFilter);
+      renderStateTable(redRows, redTableBody, redSummary, false, redCrossFilter);
     }
 
     async function loadDataset() {
