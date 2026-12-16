@@ -1757,14 +1757,27 @@ if barstate.islast and showDash
 
     populateStockSelect("");
 
+       function handleStockSelectChange() {
+      if (stockSelect.value) {
+        selectedSymbol = stockSelect.value;
+        renderPreview();
+      }
+    }
+
     stockSearch.addEventListener("input", () => {
       populateStockSelect(stockSearch.value);
-    });
-
-    stockSelect.addEventListener("change", () => {
-      selectedSymbol = stockSelect.value;
       renderPreview();
     });
+
+    stockSelect.addEventListener("change", handleStockSelectChange);
+    stockSelect.addEventListener("input", handleStockSelectChange);
+    stockSelect.addEventListener("click", handleStockSelectChange);
+    stockSelect.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        handleStockSelectChange();
+      }
+    });
+
 
     document.querySelectorAll("#stockSelector .pill-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
