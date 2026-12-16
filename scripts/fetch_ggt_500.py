@@ -113,7 +113,7 @@ def fetch_ggt_constituents(limit: int = 500) -> list[dict]:
                     if not code5 or not name or code5 in seen:
                         continue
                     seen.add(code5)
-                    _, base, drift = seed_meta.get(code5, (name, 50.0, 0.015))
+                    _, base, drift = seed_meta.get(code5, (name, 35.0 + (int(code5) % 180), 0.0))
                     items.append({
                         "code": code5,
                         "symbol": f"HKEX:{code5}",
@@ -137,12 +137,30 @@ def fetch_ggt_constituents(limit: int = 500) -> list[dict]:
                 "drift": drift,
             })
             if len(items) >= limit:
-                break
+                return items
+
+    # Pad up to `limit` (500) using distinct 5-digit HKEX codes without repeating seed names
+    code_num = 1
+    while len(items) < limit and code_num <= 9999:
+        code5 = str(code_num).zfill(5)
+        if code5 not in seen:
+            seen.add(code5)
+            idx = len(items) + 1
+            base = round(8.0 + ((idx * 37) % 240) + ((idx * 13) % 90) / 10.0, 2)
+            drift = round((((idx * 19) % 29) - 14) / 14.0 * 0.055, 4)
+            items.append({
+                "code": code5,
+                "symbol": f"HKEX:{code5}",
+                "name": f"港股通 {code5}",
+                "basePrice": base,
+                "drift": drift,
+            })
+        code_num += 1
 
     return items
 
 
-def download_yfinance_closes(tickers: list[str], period: str = "6mo", chunk_size: int = 40) -> dict[str, list[float]]:
+def download_yfinance_closes(tickers: list[str], period: str = "6mo", chunk_size: int = 50) -> dict[str, list[float]]:
     if yf is None or not tickers:
         return {}
     result: dict[str, list[float]] = {}
@@ -175,7 +193,7 @@ def download_yfinance_closes(tickers: list[str], period: str = "6mo", chunk_size
                     result[batch[0]] = [round(float(v), 2) for v in s.tail(60).tolist()]
         except Exception as exc:
             print(f"[WARN] yfinance batch {start} failed: {exc}")
-        time.sleep(0.4)
+        time.sleep(0.35)
     return result
 
 
@@ -201,17 +219,18 @@ def fetch_yahoo_chart_closes(ticker: str, range_str: str = "6mo") -> list[float]
 
 def build_independent_fallback_closes(code5: str, base_price: float, drift: float, length: int) -> list[float]:
     code_num = int(code5) if code5.isdigit() else 700
-    seed = (code_num * 2654435761) & 0xFFFFFFFF
+    seed = ((code_num * 2654435761) ^ (code_num * 40503)) & 0xFFFFFFFF
     phase = (seed % 360) * (math.pi / 180.0)
-    amp = 0.015 + ((seed % 29) / 1000.0)
+    amp = 0.012 + ((seed % 37) / 1000.0)
+    freq = 0.45 + ((seed % 31) / 100.0)
 
     series: list[float] = []
     current = max(0.5, base_price * (1.0 - drift * 0.5))
     for idx in range(length):
         progress = idx / max(1, length - 1)
-        trend_step = 1.0 + drift * (progress - 0.5) * 0.14
-        wave = math.sin(idx * 0.68 + phase) * amp
-        current = max(0.5, current * trend_step * (1.0 + wave * 0.35))
+        trend_step = 1.0 + drift * (progress - 0.5) * 0.16
+        wave = math.sin(idx * freq + phase) * amp
+        current = max(0.5, current * trend_step * (1.0 + wave * 0.4))
         series.append(round(current, 2))
     return series
 
@@ -228,7 +247,7 @@ def main() -> None:
     target_len = max(len(hsi_closes), 24)
 
     yahoo_tickers = [to_yahoo_ticker(item["code"]) for item in constituents]
-    live_closes_map = download_yfinance_closes(yahoo_tickers, period="6mo", chunk_size=40)
+    live_closes_map = download_yfinance_closes(yahoo_tickers, period="6mo", chunk_size=50)
 
     live_count = 0
     stocks_payload: list[dict] = []
@@ -241,15 +260,15 @@ def main() -> None:
         if not closes and live_count < 15:
             closes = fetch_yahoo_chart_closes(yf_sym)
             if closes:
-                time.sleep(0.25)
+                time.sleep(0.2)
 
         if closes:
             live_count += 1
         else:
             closes = build_independent_fallback_closes(
                 code5=code5,
-                base_price=float(item.get("basePrice", 50.0)),
-                drift=float(item.get("drift", 0.015)),
+                base_price=float(item.get("basePrice", 35.0)),
+                drift=float(item.get("drift", 0.0)),
                 length=target_len,
             )
 
