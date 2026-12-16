@@ -1318,6 +1318,41 @@ if barstate.islast and showDash
     const greenTableBody = document.getElementById("greenTableBody");
     const redTableBody = document.getElementById("redTableBody");
 
+       function populateStockSelect(filterQuery) {
+      const q = (filterQuery || "").trim().toLowerCase();
+      const qNoLeadingZero = q.replace(/^0+/, "");
+      const filtered = dataset.stocks.filter((item) => {
+        if (!q) return true;
+        const codeNoZero = item.code.replace(/^0+/, "").toLowerCase();
+        return (
+          item.code.toLowerCase().includes(q) ||
+          (qNoLeadingZero && codeNoZero.includes(qNoLeadingZero)) ||
+          item.symbol.toLowerCase().includes(q) ||
+          item.name.toLowerCase().includes(q)
+        );
+      });
+
+      const sourceList = filtered.length > 0 ? filtered : dataset.stocks;
+      stockSelect.innerHTML = sourceList
+        .map((item) => `<option value="${item.symbol}">${item.code} · ${item.name} (${item.symbol})</option>`)
+        .join("");
+
+      if (q && filtered.length > 0) {
+        const exactMatch = filtered.find(
+          (item) =>
+            item.code.toLowerCase() === q ||
+            item.code.replace(/^0+/, "").toLowerCase() === qNoLeadingZero ||
+            item.symbol.toLowerCase() === q
+        );
+        const target = exactMatch || filtered[0];
+        selectedSymbol = target.symbol;
+        stockSelect.value = target.symbol;
+      } else if (sourceList.some((item) => item.symbol === selectedSymbol)) {
+        stockSelect.value = selectedSymbol;
+      } else {
+        stockSelect.value = sourceList[0].symbol;
+      }
+    }
     function populateStockSelect(filterQuery) {
       const q = (filterQuery || "").trim().toLowerCase();
       const qNoLeadingZero = q.replace(/^0+/, "");
@@ -1337,12 +1372,23 @@ if barstate.islast and showDash
         .map((item) => `<option value="${item.symbol}">${item.code} · ${item.name} (${item.symbol})</option>`)
         .join("");
 
-      if (sourceList.some((item) => item.symbol === selectedSymbol)) {
+      if (q && filtered.length > 0) {
+        const exactMatch = filtered.find(
+          (item) =>
+            item.code.toLowerCase() === q ||
+            item.code.replace(/^0+/, "").toLowerCase() === qNoLeadingZero ||
+            item.symbol.toLowerCase() === q
+        );
+        const target = exactMatch || filtered[0];
+        selectedSymbol = target.symbol;
+        stockSelect.value = target.symbol;
+      } else if (sourceList.some((item) => item.symbol === selectedSymbol)) {
         stockSelect.value = selectedSymbol;
       } else {
         stockSelect.value = sourceList[0].symbol;
       }
     }
+
 
     function renderCandleChart(candles, titleText) {
       candleTitle.textContent = titleText;
